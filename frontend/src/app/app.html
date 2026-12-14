@@ -1,0 +1,407 @@
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">T</div>
+      <div>
+        <div class="brand-name">Tantrata</div>
+        <div class="brand-sub">Office Manager</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button [class.active]="activeTab === 'dashboard'" (click)="activeTab = 'dashboard'">
+        <span class="nav-dot"></span> Dashboard
+      </button>
+      <button [class.active]="activeTab === 'clients'" (click)="activeTab = 'clients'">
+        <span class="nav-dot"></span> Clients
+      </button>
+      <button [class.active]="activeTab === 'services'" (click)="activeTab = 'services'">
+        <span class="nav-dot"></span> Services
+      </button>
+      <button [class.active]="activeTab === 'billings'" (click)="activeTab = 'billings'">
+        <span class="nav-dot"></span> Billing &amp; Renewals
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn-refresh" (click)="loadAll()">↻ Refresh Data</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-area">
+    <div class="top-utility">
+      <input
+        class="top-search"
+        [(ngModel)]="searchQuery"
+        name="topSearch"
+        placeholder="🔍 Search clients, phone, email..."
+      />
+      <div class="top-pills">
+        <span class="top-pill">{{ services.length }} Services</span>
+        <span class="top-pill">{{ clients.length }} Clients</span>
+        <span class="top-pill">{{ billings.length }} Billings</span>
+      </div>
+    </div>
+
+    <header class="page-header">
+      <div>
+        <h1>
+          {{ activeTab === 'dashboard' ? 'Dashboard' :
+             activeTab === 'clients' ? 'Clients' :
+             activeTab === 'services' ? 'Services Provided' : 'Billing & Renewals' }}
+        </h1>
+        <p class="subtitle">Track clients, services, domain/hosting renewals, and pending payments</p>
+      </div>
+    </header>
+
+    <main class="content">
+      <div *ngIf="errorMsg" class="alert">
+        <span>{{ errorMsg }}</span>
+        <button class="btn-retry" (click)="loadAll()">Retry</button>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section *ngIf="activeTab === 'dashboard' && dashboard">
+        <div class="stats-grid">
+          <div class="stat-card amber">
+            <div class="stat-label">Pending Amount</div>
+            <div class="stat-value">₹{{ dashboard.pending_amount }}</div>
+            <div class="stat-meta">{{ dashboard.pending_count }} pending bills</div>
+          </div>
+          <div class="stat-card indigo">
+            <div class="stat-label">Renewals (Next 30 Days)</div>
+            <div class="stat-value">{{ dashboard.upcoming_renewals_count }}</div>
+            <div class="stat-meta">Domain &amp; hosting</div>
+          </div>
+          <div class="stat-card teal">
+            <div class="stat-label">Total Clients</div>
+            <div class="stat-value">{{ dashboard.total_clients }}</div>
+            <div class="stat-meta">{{ dashboard.total_services }} services active</div>
+          </div>
+          <div class="stat-card rose">
+            <div class="stat-label">Overdue Bills</div>
+            <div class="stat-value">{{ dashboard.overdue_count }}</div>
+            <div class="stat-meta">Needs follow-up</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Upcoming Domain / Hosting Renewals</h3>
+            </div>
+            <div *ngIf="!dashboard.upcoming_renewals?.length" class="empty-state">
+              No renewals due in the next 30 days.
+            </div>
+            <div class="item-list" *ngIf="dashboard.upcoming_renewals?.length">
+              <div class="item-row" *ngFor="let item of dashboard.upcoming_renewals">
+                <div>
+                  <div class="item-title">{{ item.domain_or_project || item.service?.name }}</div>
+                  <div class="item-sub">{{ item.client?.name }} • Renews on <strong>{{ item.renewal_date }}</strong></div>
+                </div>
+                <div class="item-right">
+                  <span class="amount">₹{{ item.amount }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Pending &amp; Overdue Payments</h3>
+            </div>
+            <div *ngIf="!dashboard.upcoming_billings?.length" class="empty-state">
+              All payments are up to date!
+            </div>
+            <div class="item-list" *ngIf="dashboard.upcoming_billings?.length">
+              <div class="item-row" *ngFor="let item of dashboard.upcoming_billings">
+                <div>
+                  <div class="item-title">{{ item.client?.name }} — {{ item.service?.name }}</div>
+                  <div class="item-sub">Billing Date: {{ item.billing_date }}</div>
+                </div>
+                <div class="item-right">
+                  <span class="amount">₹{{ item.amount }}</span>
+                  <span class="badge" [class.badge-overdue]="item.status === 'overdue'" [class.badge-pending]="item.status === 'pending'">
+                    {{ item.status | uppercase }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIENTS -->
+      <section *ngIf="activeTab === 'clients'">
+        <div class="card">
+          <div class="card-header">
+            <h3>All Clients ({{ filteredClients.length }})</h3>
+            <button class="btn-primary" (click)="openClientModal()"><i class="pi pi-plus"></i> Add Client</button>
+          </div>
+          <div *ngIf="!filteredClients.length" class="empty-state">No clients found. Click "+ Add Client" to add one.</div>
+          <div class="table-wrap" *ngIf="filteredClients.length">
+            <div class="table-head clients-cols">
+              <span>CLIENT</span>
+              <span>COMPANY</span>
+              <span>SERVICES</span>
+              <span class="text-right">ACTIONS</span>
+            </div>
+            <div class="row-card clients-cols" *ngFor="let c of filteredClients">
+              <div class="client-cell">
+                <div class="avatar">{{ (c.name || 'C')[0] | uppercase }}</div>
+                <div>
+                  <div class="row-top">
+                    <strong class="client-name">{{ c.name }}</strong>
+                    <span class="id-pill">ID: #{{ c.id }}</span>
+                  </div>
+                  <div class="contact-pills" *ngIf="c.phone">
+                    <span class="pill-phone">📞 {{ c.phone }}</span>
+                    <a class="pill-wa" [href]="'https://wa.me/' + c.phone.replaceAll(' ', '').replaceAll('+', '')" target="_blank">WhatsApp</a>
+                  </div>
+                  <div class="contact-pills" *ngIf="c.email">
+                    <span class="pill-email">✉ {{ c.email }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="cell-text">{{ c.company_name || 'Individual' }}</div>
+              <div>
+                <span class="badge badge-pending">{{ c.billings_count || 0 }} services</span>
+              </div>
+              <div class="actions-cell">
+                <a *ngIf="c.phone" class="action-btn blue" [href]="'tel:' + c.phone" title="Call"><i class="pi pi-phone"></i></a>
+                <a *ngIf="c.email" class="action-btn amber" [href]="'mailto:' + c.email" title="Email"><i class="pi pi-envelope"></i></a>
+                <button class="action-btn" (click)="openClientHistory(c.id)" title="Billing & Payment History"><i class="pi pi-eye"></i></button>
+                <button class="action-btn danger" (click)="deleteClient(c.id)" title="Delete Client"><i class="pi pi-trash"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADD CLIENT MODAL -->
+      <div class="modal-backdrop" *ngIf="showClientModal" (click)="showClientModal = false">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Add Client &amp; Service</h3>
+            <button class="btn-close" (click)="showClientModal = false"><i class="pi pi-times"></i></button>
+          </div>
+          <form (ngSubmit)="addClient()" class="form">
+            <div class="modal-grid">
+              <div class="field">
+                <label>Client Name *</label>
+                <input [(ngModel)]="newClient.name" name="cName" placeholder="e.g. Rahul Sharma" required />
+              </div>
+              <div class="field">
+                <label>Company Name</label>
+                <input [(ngModel)]="newClient.company_name" name="cCompany" placeholder="e.g. Sharma Enterprises" />
+              </div>
+              <div class="field">
+                <label>Phone</label>
+                <input [(ngModel)]="newClient.phone" name="cPhone" placeholder="+91 98765 43210" />
+              </div>
+              <div class="field">
+                <label>Email</label>
+                <input [(ngModel)]="newClient.email" name="cEmail" placeholder="rahul@example.com" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Notes</label>
+              <input [(ngModel)]="newClient.notes" name="cNotes" placeholder="Optional notes about the client" />
+            </div>
+
+            <hr class="divider" />
+
+            <div class="field">
+              <label>Select Service</label>
+              <select [(ngModel)]="newClient.service_id" name="cService" (change)="onClientServiceChange()">
+                <option [value]="0">-- No service yet --</option>
+                <option *ngFor="let s of services" [value]="s.id">{{ s.name }} (₹{{ s.default_price }})</option>
+              </select>
+            </div>
+
+            <div class="modal-grid" *ngIf="newClient.service_id > 0">
+              <div class="field">
+                <label>Domain / Hosting / Project</label>
+                <input [(ngModel)]="newClient.domain_or_project" name="cDomain" placeholder="e.g. example.com" />
+              </div>
+              <div class="field">
+                <label>Amount (₹)</label>
+                <input [(ngModel)]="newClient.amount" name="cAmount" type="number" />
+              </div>
+              <div class="field">
+                <label>Billing Date</label>
+                <input [(ngModel)]="newClient.billing_date" name="cBillDate" type="date" />
+              </div>
+              <div class="field">
+                <label>Renewal Date</label>
+                <input [(ngModel)]="newClient.renewal_date" name="cRenewDate" type="date" />
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" (click)="showClientModal = false">Cancel</button>
+              <button type="submit" class="btn-primary"><i class="pi pi-check"></i> Save Client</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- CLIENT BILLING & PAYMENT HISTORY MODAL -->
+      <div class="modal-backdrop" *ngIf="showHistoryModal && selectedClientHistory" (click)="showHistoryModal = false">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <h3>{{ selectedClientHistory.name }} — Billing &amp; Payment History</h3>
+              <div class="muted">{{ selectedClientHistory.company_name || 'Individual' }} • {{ selectedClientHistory.phone || 'No phone' }}</div>
+            </div>
+            <button class="btn-close" (click)="showHistoryModal = false"><i class="pi pi-times"></i></button>
+          </div>
+
+          <div *ngIf="!selectedClientHistory.billings?.length" class="empty-state">
+            No billing history for this client yet.
+          </div>
+
+          <div class="item-list" *ngIf="selectedClientHistory.billings?.length">
+            <div class="item-row" *ngFor="let b of selectedClientHistory.billings">
+              <div>
+                <div class="item-title">
+                  {{ b.service?.name }}
+                  <span class="id-pill">{{ b.service?.billing_cycle }}</span>
+                </div>
+                <div class="item-sub">
+                  <span *ngIf="b.domain_or_project"><strong>{{ b.domain_or_project }}</strong> • </span>
+                  Bill Date: {{ b.billing_date }} • Renewal: {{ b.renewal_date || 'N/A' }}
+                </div>
+                <div class="item-sub" *ngIf="b.paid_at">
+                  Paid On: <strong>{{ b.paid_at | date:'dd MMM yyyy, h:mm a' }}</strong>
+                </div>
+              </div>
+              <div class="item-right">
+                <span class="amount">₹{{ b.amount }}</span>
+                <button *ngIf="b.status !== 'paid'" class="btn-mark-paid" (click)="markPaid(b.id)">
+                  <i class="pi pi-check"></i> Mark Paid
+                </button>
+                <span *ngIf="b.status === 'paid'" class="badge badge-paid">PAID</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SERVICES -->
+      <section *ngIf="activeTab === 'services'" class="split-layout">
+        <div class="card form-card">
+          <h3>Add New Service</h3>
+          <form (ngSubmit)="addService()" class="form">
+            <div class="field">
+              <label>Service Name *</label>
+              <input [(ngModel)]="newService.name" name="sName" placeholder="e.g. Domain &amp; Hosting" required />
+            </div>
+            <div class="field">
+              <label>Default Price (₹) *</label>
+              <input [(ngModel)]="newService.default_price" name="sPrice" type="number" placeholder="5000" required />
+            </div>
+            <div class="field">
+              <label>Billing Cycle</label>
+              <select [(ngModel)]="newService.billing_cycle" name="sCycle">
+                <option value="one_time">One-time</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary">Save Service</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Services Provided ({{ services.length }})</h3>
+          </div>
+          <div *ngIf="!services.length" class="empty-state">No services added yet.</div>
+          <div class="item-list" *ngIf="services.length">
+            <div class="item-row" *ngFor="let s of services">
+              <div>
+                <div class="item-title">{{ s.name }}</div>
+                <div class="item-sub">Billing Cycle: <strong>{{ s.billing_cycle }}</strong></div>
+              </div>
+              <div class="item-right">
+                <span class="amount">₹{{ s.default_price }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BILLINGS -->
+      <section *ngIf="activeTab === 'billings'" class="split-layout">
+        <div class="card form-card">
+          <h3>Add Billing / Renewal</h3>
+          <form (ngSubmit)="addBilling()" class="form">
+            <div class="field">
+              <label>Client *</label>
+              <select [(ngModel)]="newBilling.client_id" name="bClient" required>
+                <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Service *</label>
+              <select [(ngModel)]="newBilling.service_id" name="bService" (change)="onServiceChange()" required>
+                <option *ngFor="let s of services" [value]="s.id">{{ s.name }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Domain / Hosting / Project</label>
+              <input [(ngModel)]="newBilling.domain_or_project" name="bDomain" placeholder="e.g. example.com" />
+            </div>
+            <div class="field">
+              <label>Amount (₹) *</label>
+              <input [(ngModel)]="newBilling.amount" name="bAmount" type="number" required />
+            </div>
+            <div class="field">
+              <label>Billing Date *</label>
+              <input [(ngModel)]="newBilling.billing_date" name="bDate" type="date" required />
+            </div>
+            <div class="field">
+              <label>Domain / Hosting Renewal Date</label>
+              <input [(ngModel)]="newBilling.renewal_date" name="bRenewal" type="date" />
+            </div>
+            <button type="submit" class="btn-primary">Save Billing</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Billing &amp; Renewals</h3>
+            <div class="filters">
+              <button *ngFor="let st of ['all', 'pending', 'overdue', 'paid']"
+                      [class.active]="billingFilter === st"
+                      (click)="billingFilter = st; loadBillings()">
+                {{ st | uppercase }}
+              </button>
+            </div>
+          </div>
+          <div *ngIf="!billings.length" class="empty-state">No billing records found.</div>
+          <div class="item-list" *ngIf="billings.length">
+            <div class="item-row" *ngFor="let b of billings">
+              <div>
+                <div class="item-title">{{ b.client?.name }} — {{ b.service?.name }}</div>
+                <div class="item-sub">
+                  <span *ngIf="b.domain_or_project"><strong>{{ b.domain_or_project }}</strong> • </span>
+                  Bill: {{ b.billing_date }} • Renew: {{ b.renewal_date || 'N/A' }}
+                </div>
+              </div>
+              <div class="item-right">
+                <span class="amount">₹{{ b.amount }}</span>
+                <button *ngIf="b.status !== 'paid'" class="btn-mark-paid" (click)="markPaid(b.id)"><i class="pi pi-check"></i> Mark Paid</button>
+                <span *ngIf="b.status === 'paid'" class="badge badge-paid">PAID</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
