@@ -15,11 +15,18 @@ class Client extends Model
         'company_name',
         'phone',
         'email',
+        'gst',
+        'address',
         'notes',
     ];
 
     public function billings(): HasMany
     {
         return $this->hasMany(Billing::class);
+    }
+
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
     }
 }

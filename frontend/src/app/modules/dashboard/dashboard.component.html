@@ -1,0 +1,75 @@
+<section *ngIf="dashboard" class="dash-wrap">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Pending Amount</span>
+        <span class="stat-icon"><i class="pi pi-indian-rupee"></i></span>
+      </div>
+      <div class="stat-value">₹{{ dashboard.pending_amount }}</div>
+      <div class="stat-meta">{{ dashboard.pending_count }} pending bills</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Renewals (Next 30 Days)</span>
+        <span class="stat-icon"><i class="pi pi-calendar"></i></span>
+      </div>
+      <div class="stat-value">{{ dashboard.upcoming_renewals_count }}</div>
+      <div class="stat-meta">Domain &amp; hosting</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Clients</span>
+        <span class="stat-icon"><i class="pi pi-users"></i></span>
+      </div>
+      <div class="stat-value">{{ dashboard.total_clients }}</div>
+      <div class="stat-meta">{{ dashboard.total_services }} services active</div>
+    </div>
+
+    <div class="stat-card danger">
+      <div class="stat-top">
+        <span class="stat-label">Overdue Bills</span>
+        <span class="stat-icon danger"><i class="pi pi-exclamation-triangle"></i></span>
+      </div>
+      <div class="stat-value danger">{{ dashboard.overdue_count }}</div>
+      <div class="stat-meta">Needs follow-up</div>
+    </div>
+  </div>
+
+  <div class="dash-card">
+    <div class="dash-card-header">
+      <h3>Upcoming Domain / Hosting Renewals</h3>
+      <p-tag [value]="(dashboard.upcoming_renewals?.length || 0) + ' Upcoming'" severity="contrast"></p-tag>
+    </div>
+
+    <div *ngIf="!dashboard.upcoming_renewals?.length" class="empty-state">
+      No renewals due in the next 30 days.
+    </div>
+
+    <p-table
+      *ngIf="dashboard.upcoming_renewals?.length"
+      [value]="dashboard.upcoming_renewals"
+      styleClass="p-datatable-sm p-datatable-striped"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Client</th>
+          <th>Service</th>
+          <th>Domain / Project</th>
+          <th>Renewal Date</th>
+          <th>Amount</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-item>
+        <tr>
+          <td style="font-weight: 600;">{{ item.client?.name || '-' }}</td>
+          <td>{{ item.service?.name || '-' }}</td>
+          <td>{{ item.domain_or_project || 'No domain' }}</td>
+          <td><p-tag [value]="item.renewal_date" severity="warn"></p-tag></td>
+          <td style="font-weight: 700;">₹{{ item.amount }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

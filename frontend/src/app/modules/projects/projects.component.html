@@ -1,0 +1,462 @@
+<section>
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem;">
+    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-left: 4px solid #2563eb; border-radius: 14px; padding: 1.15rem 1.35rem; box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04); display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b;">Total Quoted</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: #1d4ed8; margin-top: 0.25rem;">₹{{ allProjectsTotal | number:'1.2-2' }}</div>
+      </div>
+      <span style="width: 40px; height: 40px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+        <i class="pi pi-wallet"></i>
+      </span>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-left: 4px solid #16a34a; border-radius: 14px; padding: 1.15rem 1.35rem; box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04); display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b;">Collected</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: #15803d; margin-top: 0.25rem;">₹{{ allProjectsCollected | number:'1.2-2' }}</div>
+      </div>
+      <span style="width: 40px; height: 40px; border-radius: 10px; background: #f0fdf4; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+        <i class="pi pi-check-circle"></i>
+      </span>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e5e7eb; border-left: 4px solid #dc2626; border-radius: 14px; padding: 1.15rem 1.35rem; box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04); display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b;">Outstanding</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: #b91c1c; margin-top: 0.25rem;">₹{{ allProjectsOutstanding | number:'1.2-2' }}</div>
+      </div>
+      <span style="width: 40px; height: 40px; border-radius: 10px; background: #fef2f2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+        <i class="pi pi-exclamation-circle"></i>
+      </span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <h3>All Projects</h3>
+      <p-button label="Add Project" icon="pi pi-plus" (onClick)="openProjectModal()"></p-button>
+    </div>
+
+    <div *ngIf="!projects.length" class="empty-state">
+      No projects added yet. Click "Add Project" to create one.
+    </div>
+
+    <p-table
+      *ngIf="projects.length"
+      [value]="projects"
+      [paginator]="projects.length > 10"
+      [rows]="10"
+      [scrollable]="true"
+      [tableStyle]="{ 'min-width': '70rem' }"
+      styleClass="p-datatable-sm p-datatable-striped"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Project Name</th>
+          <th>Client</th>
+          <th>Company</th>
+          <th>Service</th>
+          <th>Assigned To</th>
+          <th>Payment Plan</th>
+          <th>Total</th>
+          <th>Collected</th>
+          <th>Outstanding</th>
+          <th>Payment Type</th>
+          <th>Payment Mode</th>
+          <th pFrozenColumn alignFrozen="right" style="width: 130px;">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-p>
+        <tr>
+          <td style="font-weight: 600;">{{ p.project_name || '-' }}</td>
+          <td>{{ p.client?.name || ('Client #' + p.client_id) }}</td>
+          <td>{{ p.client?.company_name || '-' }}</td>
+          <td>{{ p.service?.name || ('Service #' + p.service_id) }}</td>
+          <td>{{ p.staff?.name || '-' }}</td>
+          <td><p-tag [value]="p.payment_plan" severity="info" [rounded]="true"></p-tag></td>
+          <td style="font-weight: 700; color: #2563eb;">₹{{ (p.total_price_quoted || p.price) | number:'1.2-2' }}</td>
+          <td style="font-weight: 700; color: #16a34a;">₹{{ (p.price || 0) | number:'1.2-2' }}</td>
+          <td style="font-weight: 700; color: #dc2626;">₹{{ ((p.total_price_quoted || p.price || 0) - (p.price || 0)) > 0 ? ((p.total_price_quoted || p.price || 0) - (p.price || 0)) : 0 | number:'1.2-2' }}</td>
+          <td>{{ p.payment_type || '-' }}</td>
+          <td>{{ p.payment_mode || '-' }}</td>
+          <td pFrozenColumn alignFrozen="right">
+            <div style="display: flex; gap: 0.25rem;">
+              <p-button
+                icon="pi pi-bell"
+                severity="warn"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openProjectReminder(p)"
+              ></p-button>
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openEditProject(p)"
+              ></p-button>
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="deleteProject(p.id)"
+              ></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <p-dialog
+    [header]="editingProjectId ? 'Edit Project' : 'Add Project'"
+    [(visible)]="showProjectModal"
+    [modal]="true"
+    [style]="{ width: '58rem', maxWidth: '95vw' }"
+    [contentStyle]="{ padding: '0' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div style="display: grid; grid-template-columns: 230px 1fr; min-height: 440px;">
+      <!-- Left Vertical Stepper + Preview -->
+      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <div
+            (click)="projectModalStep = 1"
+            [style.background]="projectModalStep === 1 ? '#e5e7eb' : 'transparent'"
+            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
+          >
+            <span
+              [style.background]="projectModalStep === 1 ? '#111827' : '#ffffff'"
+              [style.color]="projectModalStep === 1 ? '#ffffff' : '#6b7280'"
+              [style.border]="projectModalStep === 1 ? 'none' : '1px solid #d1d5db'"
+              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
+            >1</span>
+            <span [style.fontWeight]="projectModalStep === 1 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Project Details</span>
+          </div>
+
+          <div style="width: 2px; height: 14px; background: #d1d5db; margin-left: 24px;"></div>
+
+          <div
+            (click)="goToProjectStep2()"
+            [style.background]="projectModalStep === 2 ? '#e5e7eb' : 'transparent'"
+            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
+          >
+            <span
+              [style.background]="projectModalStep === 2 ? '#111827' : '#ffffff'"
+              [style.color]="projectModalStep === 2 ? '#ffffff' : '#6b7280'"
+              [style.border]="projectModalStep === 2 ? 'none' : '1px solid #d1d5db'"
+              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
+            >2</span>
+            <span [style.fontWeight]="projectModalStep === 2 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Billing &amp; History</span>
+          </div>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.6rem;">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem;">
+            <div style="background: #eff6ff; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
+              <div style="font-size: 0.65rem; font-weight: 600; color: #2563eb;">Total</div>
+              <div style="font-size: 0.72rem; font-weight: 700; color: #1d4ed8;">₹{{ newProject.total_price_quoted | number:'1.0-0' }}</div>
+            </div>
+            <div style="background: #f0fdf4; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
+              <div style="font-size: 0.65rem; font-weight: 600; color: #16a34a;">Collected</div>
+              <div style="font-size: 0.72rem; font-weight: 700; color: #15803d;">₹{{ projectGivenAmount | number:'1.0-0' }}</div>
+            </div>
+            <div style="background: #fef2f2; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
+              <div style="font-size: 0.65rem; font-weight: 600; color: #dc2626;">Outstanding</div>
+              <div style="font-size: 0.72rem; font-weight: 700; color: #b91c1c;">₹{{ projectDueAmount | number:'1.0-0' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Content Area -->
+      <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+        <div>
+          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">
+            STEP {{ projectModalStep }} OF 2
+          </div>
+          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
+            {{ projectModalStep === 1 ? 'Project Details' : 'Billing & Payment History' }}
+          </h3>
+
+          <!-- STEP 1 -->
+          <form *ngIf="projectModalStep === 1" (ngSubmit)="goToProjectStep2()" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label for="projName" style="font-weight: 600; font-size: 0.875rem;">Project Name</label>
+                <input pInputText id="projName" [(ngModel)]="newProject.project_name" name="projName" placeholder="e.g. E-commerce Website" style="width: 100%;" />
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label for="projClient" style="font-weight: 600; font-size: 0.875rem;">Client</label>
+                <p-select
+                  inputId="projClient"
+                  [options]="clients"
+                  [(ngModel)]="newProject.client_id"
+                  name="projClient"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Select Client"
+                  [filter]="true"
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                ></p-select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label for="projService" style="font-weight: 600; font-size: 0.875rem;">Service</label>
+                <p-select
+                  inputId="projService"
+                  [options]="services"
+                  [(ngModel)]="newProject.service_id"
+                  name="projService"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Select Service"
+                  [filter]="true"
+                  appendTo="body"
+                  (onChange)="onProjectServiceChange()"
+                  [style]="{ width: '100%' }"
+                ></p-select>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label for="projStaff" style="font-weight: 600; font-size: 0.875rem;">Assign To (Staff)</label>
+                <p-select
+                  inputId="projStaff"
+                  [options]="staff"
+                  [(ngModel)]="newProject.staff_id"
+                  name="projStaff"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Select Staff (Optional)"
+                  [showClear]="true"
+                  [filter]="true"
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                ></p-select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label for="projPlan" style="font-weight: 600; font-size: 0.875rem;">Payment Plan</label>
+                <p-select
+                  inputId="projPlan"
+                  [options]="paymentPlanOptions"
+                  [(ngModel)]="newProject.payment_plan"
+                  name="projPlan"
+                  optionLabel="label"
+                  optionValue="value"
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                ></p-select>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label for="projTotalQuoted" style="font-weight: 600; font-size: 0.875rem;">Total Price Quoted (₹)</label>
+                <p-inputnumber
+                  inputId="projTotalQuoted"
+                  [(ngModel)]="newProject.total_price_quoted"
+                  name="projTotalQuoted"
+                  mode="currency"
+                  currency="INR"
+                  locale="en-IN"
+                  [min]="0"
+                  [style]="{ width: '100%' }"
+                ></p-inputnumber>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+              <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showProjectModal = false"></p-button>
+              <p-button type="submit" label="Next" icon="pi pi-arrow-right" iconPos="right"></p-button>
+            </div>
+          </form>
+
+          <!-- STEP 2 -->
+          <div *ngIf="projectModalStep === 2" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="padding: 0.85rem; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; display: flex; flex-direction: column; gap: 0.75rem;">
+              <div style="font-weight: 600; font-size: 0.875rem; color: #111827;">Add Payment</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                  <label for="projPrice" style="font-size: 0.75rem; font-weight: 600;">Amount (₹)</label>
+                  <p-inputnumber
+                    inputId="projPrice"
+                    [(ngModel)]="newProject.price"
+                    name="projPrice"
+                    mode="currency"
+                    currency="INR"
+                    locale="en-IN"
+                    [min]="0"
+                    [style]="{ width: '100%' }"
+                  ></p-inputnumber>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                  <label for="projPaymentType" style="font-size: 0.75rem; font-weight: 600;">Payment Type</label>
+                  <p-select
+                    inputId="projPaymentType"
+                    [options]="paymentTypeOptions"
+                    [(ngModel)]="newProject.payment_type"
+                    name="projPaymentType"
+                    optionLabel="label"
+                    optionValue="value"
+                    placeholder="Select Type"
+                    appendTo="body"
+                    [style]="{ width: '100%' }"
+                  ></p-select>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                  <label for="projPaymentMode" style="font-size: 0.75rem; font-weight: 600;">Payment Mode</label>
+                  <p-select
+                    inputId="projPaymentMode"
+                    [options]="paymentModeOptions"
+                    [(ngModel)]="newProject.payment_mode"
+                    name="projPaymentMode"
+                    optionLabel="label"
+                    optionValue="value"
+                    appendTo="body"
+                    [style]="{ width: '100%' }"
+                  ></p-select>
+                </div>
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <p-button label="Add Payment" icon="pi pi-plus" size="small" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="addProjectPayment()"></p-button>
+              </div>
+            </div>
+
+            <div *ngIf="!projectClientBillings.length" class="empty-state">
+              No previous billing or payment history for this client.
+            </div>
+
+            <p-table *ngIf="projectClientBillings.length" [value]="projectClientBillings" styleClass="p-datatable-sm p-datatable-striped">
+              <ng-template #header>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Payment Details</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-b>
+                <tr>
+                  <td style="font-size: 0.8rem;">{{ (b.paid_at || b.created_at) | date:'dd MMM yyyy, h:mm a' }}</td>
+                  <td style="font-size: 0.8rem;">{{ b.notes || b.domain_or_project || '-' }}</td>
+                  <td style="font-weight: 700; color: #16a34a;">₹{{ b.amount }}</td>
+                  <td><p-tag value="PAID" severity="success"></p-tag></td>
+                </tr>
+              </ng-template>
+            </p-table>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+              <div style="display: flex; align-items: center; gap: 0.35rem;">
+                <span style="width: 6px; height: 6px; background: #d1d5db; border-radius: 999px;"></span>
+                <span style="width: 18px; height: 6px; background: #111827; border-radius: 999px;"></span>
+              </div>
+              <div style="display: flex; gap: 0.5rem;">
+                <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="projectModalStep = 1"></p-button>
+                <p-button [label]="editingProjectId ? 'Update Project' : 'Save Project'" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="saveProject()"></p-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- SET REMINDER DIALOG (2-STEP SPLIT WIZARD) -->
+  <p-dialog
+    header="Set Project Reminder"
+    [(visible)]="showReminderModal"
+    [modal]="true"
+    [style]="{ width: '54rem', maxWidth: '95vw' }"
+    [contentStyle]="{ padding: '0' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div style="display: grid; grid-template-columns: 220px 1fr; min-height: 390px;">
+      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <div (click)="reminderModalStep = 1" [style.background]="reminderModalStep === 1 ? '#e5e7eb' : 'transparent'" style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;">
+            <span [style.background]="reminderModalStep === 1 ? '#111827' : '#ffffff'" [style.color]="reminderModalStep === 1 ? '#ffffff' : '#6b7280'" [style.border]="reminderModalStep === 1 ? 'none' : '1px solid #d1d5db'" style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">1</span>
+            <span [style.fontWeight]="reminderModalStep === 1 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Reminder Info</span>
+          </div>
+          <div style="width: 2px; height: 14px; background: #d1d5db; margin-left: 24px;"></div>
+          <div (click)="reminderModalStep = 2" [style.background]="reminderModalStep === 2 ? '#e5e7eb' : 'transparent'" style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;">
+            <span [style.background]="reminderModalStep === 2 ? '#111827' : '#ffffff'" [style.color]="reminderModalStep === 2 ? '#ffffff' : '#6b7280'" [style.border]="reminderModalStep === 2 ? 'none' : '1px solid #d1d5db'" style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">2</span>
+            <span [style.fontWeight]="reminderModalStep === 2 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Schedule &amp; Priority</span>
+          </div>
+        </div>
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.3rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #111827;">{{ projectReminder.title }}</div>
+          <div style="font-size: 0.75rem; color: #6b7280;">Due: {{ projectReminder.due_date }}</div>
+          <p-tag [value]="projectReminder.priority | uppercase" [severity]="projectReminder.priority === 'high' ? 'danger' : 'info'"></p-tag>
+        </div>
+      </div>
+
+      <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+        <div>
+          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">STEP {{ reminderModalStep }} OF 2</div>
+          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
+            {{ reminderModalStep === 1 ? 'Reminder Info' : 'Schedule & Priority' }}
+          </h3>
+
+          <div *ngIf="reminderModalStep === 1" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label style="font-weight: 600; font-size: 0.82rem;">Title *</label>
+              <input pInputText [(ngModel)]="projectReminder.title" name="prTitle" style="width: 100%;" />
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label style="font-weight: 600; font-size: 0.82rem;">Description</label>
+              <input pInputText [(ngModel)]="projectReminder.description" name="prDesc" placeholder="Optional notes" style="width: 100%;" />
+            </div>
+          </div>
+
+          <div *ngIf="reminderModalStep === 2" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Due Date *</label>
+                <input pInputText type="date" [(ngModel)]="projectReminder.due_date" name="prDue" style="width: 100%;" />
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Reminder Date *</label>
+                <input pInputText type="date" [(ngModel)]="projectReminder.reminder_date" name="prRem" style="width: 100%;" />
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Priority</label>
+                <p-select [options]="priorityOptions" [(ngModel)]="projectReminder.priority" name="prPrio" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Type</label>
+                <p-select [options]="notificationTypeOptions" [(ngModel)]="projectReminder.notification_type" name="prType" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Repeat</label>
+                <p-select [options]="paymentPlanOptions" [(ngModel)]="projectReminder.repeat_frequency" name="prRep" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+          <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <span [style.width]="reminderModalStep === 1 ? '18px' : '6px'" [style.background]="reminderModalStep === 1 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+            <span [style.width]="reminderModalStep === 2 ? '18px' : '6px'" [style.background]="reminderModalStep === 2 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <p-button *ngIf="reminderModalStep === 1" label="Cancel" severity="secondary" [text]="true" (onClick)="showReminderModal = false"></p-button>
+            <p-button *ngIf="reminderModalStep === 2" label="Back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="reminderModalStep = 1"></p-button>
+            <p-button *ngIf="reminderModalStep === 1" label="Next" icon="pi pi-arrow-right" iconPos="right" (onClick)="reminderModalStep = 2"></p-button>
+            <p-button *ngIf="reminderModalStep === 2" label="Save Reminder" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="saveProjectReminder()"></p-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+</section>

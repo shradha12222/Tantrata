@@ -3,89 +3,63 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreBillingRequest;
+use App\Http\Requests\UpdateBillingRequest;
+use App\Http\Resources\BillingResource;
 use App\Models\Billing;
+use App\Services\BillingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class BillingController extends Controller
 {
-    public function index(Request $request): JsonResponse
-    {
-        $query = Billing::with(['client', 'service'])->latest('billing_date');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
-        }
-
-        if ($request->filled('client_id')) {
-            $query->where('client_id', $request->integer('client_id'));
-        }
-
-        return response()->json($query->get());
+    public function __construct(
+        private readonly BillingService $billingService,
+    ) {
     }
 
-    public function store(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $validated = $request->validate([
-            'client_id' => 'required|exists:clients,id',
-            'service_id' => 'required|exists:services,id',
-            'domain_or_project' => 'nullable|string|max:255',
-            'amount' => 'required|numeric|min:0',
-            'billing_date' => 'required|date',
-            'renewal_date' => 'nullable|date',
-            'status' => 'nullable|in:pending,paid,overdue',
-            'notes' => 'nullable|string',
-        ]);
+        $billings = $this->billingService->list($request->only(['status', 'client_id']));
 
-        $billing = Billing::create($validated);
-        $billing->load(['client', 'service']);
-
-        return response()->json($billing, 201);
+        return BillingResource::collection($billings);
     }
 
-    public function show(Billing $billing): JsonResponse
+    public function store(StoreBillingRequest $request): JsonResponse
     {
-        $billing->load(['client', 'service']);
-        return response()->json($billing);
+        $billing = $this->billingService->create($request->validated());
+
+        return (new BillingResource($billing))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function update(Request $request, Billing $billing): JsonResponse
+    public function show(Billing $billing): BillingResource
     {
-        $validated = $request->validate([
-            'client_id' => 'sometimes|required|exists:clients,id',
-            'service_id' => 'sometimes|required|exists:services,id',
-            'domain_or_project' => 'nullable|string|max:255',
-            'amount' => 'sometimes|required|numeric|min:0',
-            'billing_date' => 'sometimes|required|date',
-            'renewal_date' => 'nullable|date',
-            'status' => 'sometimes|in:pending,paid,overdue',
-            'notes' => 'nullable|string',
-        ]);
-
-        if (($validated['status'] ?? null) === 'paid' && !$billing->paid_at) {
-            $validated['paid_at'] = now();
-        }
-
-        $billing->update($validated);
         $billing->load(['client', 'service']);
 
-        return response()->json($billing);
+        return new BillingResource($billing);
     }
 
-    public function markPaid(Billing $billing): JsonResponse
+    public function update(UpdateBillingRequest $request, Billing $billing): BillingResource
     {
-        $billing->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
+        $updated = $this->billingService->update($billing, $request->validated());
 
-        $billing->load(['client', 'service']);
-        return response()->json($billing);
+        return new BillingResource($updated);
+    }
+
+    public function markPaid(Billing $billing): BillingResource
+    {
+        $updated = $this->billingService->markPaid($billing);
+
+        return new BillingResource($updated);
     }
 
     public function destroy(Billing $billing): JsonResponse
     {
-        $billing->delete();
+        $this->billingService->delete($billing);
+
         return response()->json(['message' => 'Billing deleted']);
     }
 }

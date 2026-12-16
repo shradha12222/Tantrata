@@ -14,6 +14,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->decimal('default_price', 10, 2)->default(0);
             $table->enum('billing_cycle', ['one_time', 'monthly', 'yearly'])->default('yearly');
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }

@@ -1,0 +1,119 @@
+<section>
+  <div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <h3>All Staff</h3>
+      <p-button label="Add Staff" icon="pi pi-plus" (onClick)="openStaffModal()"></p-button>
+    </div>
+
+    <div *ngIf="!staff.length" class="empty-state">
+      No staff members added yet. Click "Add Staff" to create one.
+    </div>
+
+    <p-table *ngIf="staff.length" [value]="staff" [paginator]="staff.length > 10" [rows]="10"
+      styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template #header>
+        <tr>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th style="width: 120px;">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-st>
+        <tr>
+          <td style="font-weight: 600;">{{ st.name }}</td>
+          <td>{{ st.phone || '-' }}</td>
+          <td>{{ st.email || '-' }}</td>
+          <td>
+            <p-tag [value]="st.role === 'super_admin' ? 'Super Admin' : st.role === 'admin' ? 'Admin' : 'Staff'"
+              [severity]="st.role === 'super_admin' ? 'contrast' : st.role === 'admin' ? 'info' : 'secondary'"></p-tag>
+          </td>
+          <td>
+            <p-tag [value]="st.is_active !== false ? 'Active' : 'Inactive'"
+              [severity]="st.is_active !== false ? 'success' : 'danger'"></p-tag>
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.25rem;">
+              <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true"
+                (onClick)="openViewEditStaff(st)"></p-button>
+              <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
+                (onClick)="deleteStaff(st.id)"></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <p-dialog [header]="editingStaffId ? 'View / Edit Staff' : 'Add Staff'" [(visible)]="showStaffModal" [modal]="true"
+    [style]="{ width: '30rem' }" [draggable]="false" [resizable]="false">
+    <form (ngSubmit)="saveStaff()" style="display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label for="stName" style="font-weight: 600; font-size: 0.875rem;">Name *</label>
+        <input pInputText id="stName" [(ngModel)]="newStaff.name" name="stName" placeholder="e.g. Amit Verma" required
+          style="width: 100%;" />
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label for="stPhone" style="font-weight: 600; font-size: 0.875rem;">Phone (India +91)</label>
+        <div style="display: flex; align-items: center; gap: 0.4rem;">
+          <span
+            style="padding: 0.5rem 0.65rem; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; font-weight: 600; font-size: 0.875rem; color: #374151;">+91</span>
+          <input pInputText id="stPhone" [(ngModel)]="newStaff.phone" name="stPhone" type="tel" maxlength="10"
+            pattern="[6-9][0-9]{9}" placeholder="9876543210" style="width: 100%;" />
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label for="stEmail" style="font-weight: 600; font-size: 0.875rem;">Email</label>
+        <input pInputText id="stEmail" [(ngModel)]="newStaff.email" name="stEmail" placeholder="amit@tantrata.com"
+          style="width: 100%;" />
+      </div>
+
+      <div *ngIf="!editingStaffId" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="stPass" style="font-weight: 600; font-size: 0.875rem;">Password *</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input pInputText id="stPass" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="newStaff.password"
+              name="stPass" placeholder="Min 6 chars" required style="width: 100%; padding-right: 2.25rem;" />
+            <i [class]="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'" (click)="showPassword = !showPassword"
+              style="position: absolute; right: 0.75rem; cursor: pointer; color: #6b7280;"></i>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="stPassConf" style="font-weight: 600; font-size: 0.875rem;">Confirm Password *</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input pInputText id="stPassConf" [type]="showConfirmPassword ? 'text' : 'password'"
+              [(ngModel)]="newStaff.password_confirmation" name="stPassConf" placeholder="Re-enter password" required
+              style="width: 100%; padding-right: 2.25rem;" />
+            <i [class]="showConfirmPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"
+              (click)="showConfirmPassword = !showConfirmPassword"
+              style="position: absolute; right: 0.75rem; cursor: pointer; color: #6b7280;"></i>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="stRole" style="font-weight: 600; font-size: 0.875rem;">Role</label>
+          <p-select inputId="stRole" [options]="roleOptions" [(ngModel)]="newStaff.role" name="stRole"
+            optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="stActive" style="font-weight: 600; font-size: 0.875rem;">Status</label>
+          <p-select inputId="stActive" [options]="statusOptions" [(ngModel)]="newStaff.is_active" name="stActive"
+            optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showStaffModal = false"></p-button>
+        <p-button type="submit" [label]="editingStaffId ? 'Update Staff' : 'Save Staff'" icon="pi pi-check"
+          [disabled]="isSubmitting" [loading]="isSubmitting"></p-button>
+      </div>
+    </form>
+  </p-dialog>
+</section>

@@ -22,6 +22,7 @@ class ServiceController extends Controller
             'description' => 'nullable|string',
             'default_price' => 'required|numeric|min:0',
             'billing_cycle' => 'required|in:one_time,monthly,yearly',
+            'is_active' => 'sometimes|boolean',
         ]);
 
         $service = Service::create($validated);
@@ -40,6 +41,7 @@ class ServiceController extends Controller
             'description' => 'nullable|string',
             'default_price' => 'sometimes|required|numeric|min:0',
             'billing_cycle' => 'sometimes|required|in:one_time,monthly,yearly',
+            'is_active' => 'sometimes|boolean',
         ]);
 
         $service->update($validated);

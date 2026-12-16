@@ -1,0 +1,356 @@
+<section class="notif-wrap">
+  <!-- Sub-navigation & Actions -->
+  <div class="notif-toolbar">
+    <div class="sub-tabs">
+      <p-button label="Dashboard" [outlined]="subTab !== 'dashboard'" size="small" (onClick)="setSubTab('dashboard')"></p-button>
+      <p-button label="All Reminders" [outlined]="subTab !== 'all'" size="small" (onClick)="setSubTab('all')"></p-button>
+      <p-button label="Upcoming" [outlined]="subTab !== 'upcoming'" size="small" (onClick)="setSubTab('upcoming')"></p-button>
+      <p-button label="Overdue" [outlined]="subTab !== 'overdue'" size="small" (onClick)="setSubTab('overdue')"></p-button>
+      <p-button label="History" [outlined]="subTab !== 'history'" size="small" (onClick)="setSubTab('history')"></p-button>
+      <p-button label="Settings" [outlined]="subTab !== 'settings'" size="small" (onClick)="setSubTab('settings')"></p-button>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <p-button label="Sync Billings" icon="pi pi-sync" severity="secondary" size="small" (onClick)="syncNow()"></p-button>
+      <p-button label="Create Reminder" icon="pi pi-plus" size="small" (onClick)="openCreateModal()"></p-button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div *ngIf="subTab === 'dashboard' && dashboardData" class="dash-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Active</div>
+        <div class="stat-value">{{ dashboardData.summary.total_active }}</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-label">Due Today</div>
+        <div class="stat-value">{{ dashboardData.summary.due_today }}</div>
+      </div>
+      <div class="stat-card info">
+        <div class="stat-label">Upcoming</div>
+        <div class="stat-value">{{ dashboardData.summary.upcoming }}</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label">Overdue</div>
+        <div class="stat-value">{{ dashboardData.summary.overdue }}</div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value">{{ dashboardData.summary.completed }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Today's Notifications</h3>
+      <div *ngIf="!dashboardData.today_notifications?.length" class="empty-state">No reminders due today.</div>
+      <p-table *ngIf="dashboardData.today_notifications?.length" [value]="dashboardData.today_notifications" styleClass="p-datatable-sm p-datatable-striped">
+        <ng-template #header>
+          <tr>
+            <th>Client</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Due Date</th>
+            <th>Priority</th>
+            <th>Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-r>
+          <tr>
+            <td style="font-weight: 600;">{{ r.client?.name || '-' }}</td>
+            <td>{{ r.title }}</td>
+            <td>{{ r.category }}</td>
+            <td>{{ r.due_date }}</td>
+            <td><p-tag [value]="r.priority | uppercase" [severity]="r.priority === 'high' ? 'danger' : 'info'"></p-tag></td>
+            <td>
+              <div style="display: flex; gap: 0.25rem;">
+                <p-button icon="pi pi-check" severity="success" [text]="true" [rounded]="true" (onClick)="completeReminder(r.id)"></p-button>
+                <p-button icon="pi pi-clock" severity="warn" [text]="true" [rounded]="true" (onClick)="openSnoozeModal(r)"></p-button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- ALL / UPCOMING / OVERDUE REMINDERS -->
+  <div *ngIf="subTab === 'all' || subTab === 'upcoming' || subTab === 'overdue'" class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.75rem; flex-wrap: wrap;">
+      <h3 style="margin: 0;">{{ subTab === 'upcoming' ? 'Upcoming Reminders' : subTab === 'overdue' ? 'Overdue Reminders' : 'All Reminders' }}</h3>
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <input pInputText [(ngModel)]="searchQuery" (ngModelChange)="loadReminders()" placeholder="Search title or client..." />
+        <p-select [options]="statusOptions" [(ngModel)]="statusFilter" placeholder="Status" [showClear]="true" optionLabel="label" optionValue="value" (onChange)="loadReminders()"></p-select>
+        <p-select [options]="priorityOptions" [(ngModel)]="priorityFilter" placeholder="Priority" [showClear]="true" optionLabel="label" optionValue="value" (onChange)="loadReminders()"></p-select>
+      </div>
+    </div>
+
+    <div *ngIf="!reminders.length" class="empty-state">No reminders found.</div>
+
+    <p-table *ngIf="reminders.length" [value]="reminders" [paginator]="reminders.length > 10" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template #header>
+        <tr>
+          <th>Client</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Due Date</th>
+          <th>Reminder Date</th>
+          <th>Remaining</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th style="width: 170px;">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-r>
+        <tr>
+          <td style="font-weight: 600;">{{ r.client?.name || '-' }}</td>
+          <td>{{ r.title }}</td>
+          <td>{{ r.category }}</td>
+          <td>{{ r.due_date }}</td>
+          <td>{{ r.reminder_date }}</td>
+          <td>{{ remainingDays(r.due_date) }}d</td>
+          <td><p-tag [value]="r.priority | uppercase" [severity]="r.priority === 'high' ? 'danger' : r.priority === 'medium' ? 'warn' : 'info'"></p-tag></td>
+          <td><p-tag [value]="r.status | uppercase" [severity]="statusSeverity(r)"></p-tag></td>
+          <td>
+            <div style="display: flex; gap: 0.15rem;">
+              <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" (onClick)="openEditModal(r)"></p-button>
+              <p-button *ngIf="r.status === 'active'" icon="pi pi-check" severity="success" [text]="true" [rounded]="true" (onClick)="completeReminder(r.id)"></p-button>
+              <p-button *ngIf="r.status === 'active'" icon="pi pi-clock" severity="warn" [text]="true" [rounded]="true" (onClick)="openSnoozeModal(r)"></p-button>
+              <p-button *ngIf="r.status === 'active'" icon="pi pi-times" severity="danger" [text]="true" [rounded]="true" (onClick)="cancelReminder(r.id)"></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- NOTIFICATION HISTORY -->
+  <div *ngIf="subTab === 'history'" class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h3 style="margin: 0;">Notification History</h3>
+      <p-button label="Mark All Read" icon="pi pi-check-square" size="small" severity="secondary" (onClick)="markAllLogsRead()"></p-button>
+    </div>
+
+    <div *ngIf="!notificationLogs.length" class="empty-state">No notification logs yet.</div>
+
+    <p-table *ngIf="notificationLogs.length" [value]="notificationLogs" [paginator]="notificationLogs.length > 10" [rows]="10" styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template #header>
+        <tr>
+          <th>Client</th>
+          <th>Reminder</th>
+          <th>Stage</th>
+          <th>Type</th>
+          <th>Sent At</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-log>
+        <tr>
+          <td style="font-weight: 600;">{{ log.client?.name || '-' }}</td>
+          <td>{{ log.reminder?.title || '-' }}</td>
+          <td>{{ log.notification_stage }}</td>
+          <td><p-tag [value]="log.notification_type" severity="info"></p-tag></td>
+          <td>{{ log.sent_at | date:'dd MMM yyyy, h:mm a' }}</td>
+          <td><p-tag [value]="log.read_at ? 'Read' : 'Unread'" [severity]="log.read_at ? 'secondary' : 'warn'"></p-tag></td>
+          <td>
+            <p-button *ngIf="!log.read_at" label="Mark Read" size="small" [text]="true" (onClick)="markLogRead(log.id)"></p-button>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- REMINDER SETTINGS -->
+  <div *ngIf="subTab === 'settings'" class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h3 style="margin: 0;">Reminder Settings</h3>
+      <p-button label="Save Settings" icon="pi pi-save" size="small" (onClick)="saveSettings()"></p-button>
+    </div>
+
+    <p-table [value]="settings" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th>Billing Type</th>
+          <th>Reminder Days Before</th>
+          <th>Auto Reminders</th>
+          <th>In-App</th>
+          <th>Email</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-st>
+        <tr>
+          <td style="font-weight: 600; text-transform: capitalize;">{{ st.billing_type }}</td>
+          <td><p-inputnumber [(ngModel)]="st.reminder_days" [min]="0" [max]="90"></p-inputnumber></td>
+          <td><input type="checkbox" [(ngModel)]="st.notification_enabled" /></td>
+          <td><input type="checkbox" [(ngModel)]="st.in_app_enabled" /></td>
+          <td><input type="checkbox" [(ngModel)]="st.email_enabled" /></td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- CREATE / EDIT REMINDER DIALOG (2-STEP SPLIT WIZARD) -->
+  <p-dialog
+    [header]="editingReminderId ? 'Edit Reminder' : 'Create Reminder'"
+    [(visible)]="showReminderModal"
+    [modal]="true"
+    [style]="{ width: '58rem', maxWidth: '95vw' }"
+    [contentStyle]="{ padding: '0' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div style="display: grid; grid-template-columns: 230px 1fr; min-height: 430px;">
+      <!-- Left Vertical Stepper + Preview -->
+      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <div
+            (click)="reminderModalStep = 1"
+            [style.background]="reminderModalStep === 1 ? '#e5e7eb' : 'transparent'"
+            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
+          >
+            <span
+              [style.background]="reminderModalStep === 1 ? '#111827' : '#ffffff'"
+              [style.color]="reminderModalStep === 1 ? '#ffffff' : '#6b7280'"
+              [style.border]="reminderModalStep === 1 ? 'none' : '1px solid #d1d5db'"
+              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
+            >1</span>
+            <span [style.fontWeight]="reminderModalStep === 1 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Details &amp; Link</span>
+          </div>
+
+          <div style="width: 2px; height: 14px; background: #d1d5db; margin-left: 24px;"></div>
+
+          <div
+            (click)="reminderModalStep = 2"
+            [style.background]="reminderModalStep === 2 ? '#e5e7eb' : 'transparent'"
+            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
+          >
+            <span
+              [style.background]="reminderModalStep === 2 ? '#111827' : '#ffffff'"
+              [style.color]="reminderModalStep === 2 ? '#ffffff' : '#6b7280'"
+              [style.border]="reminderModalStep === 2 ? 'none' : '1px solid #d1d5db'"
+              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
+            >2</span>
+            <span [style.fontWeight]="reminderModalStep === 2 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Schedule &amp; Priority</span>
+          </div>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem;">
+          <div style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; color: #6b7280;">REMINDER PREVIEW</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: #111827;">{{ newReminder.title || 'Untitled Reminder' }}</div>
+          <div style="font-size: 0.75rem; color: #6b7280;">Due: {{ newReminder.due_date }}</div>
+          <div>
+            <p-tag [value]="newReminder.priority | uppercase" [severity]="newReminder.priority === 'high' ? 'danger' : 'info'"></p-tag>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Content Area -->
+      <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+        <div>
+          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">
+            STEP {{ reminderModalStep }} OF 2
+          </div>
+          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
+            {{ reminderModalStep === 1 ? 'Details & Link' : 'Schedule & Priority' }}
+          </h3>
+
+          <!-- STEP 1 -->
+          <div *ngIf="reminderModalStep === 1" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Client *</label>
+                <p-select [options]="clients" [(ngModel)]="newReminder.client_id" name="rClient" optionLabel="name" optionValue="id" placeholder="Select Client" [filter]="true" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Related Module</label>
+                <p-select [options]="moduleOptions" [(ngModel)]="newReminder.related_type" name="rMod" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+            </div>
+
+            <div *ngIf="newReminder.related_type !== 'custom'" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label style="font-weight: 600; font-size: 0.82rem;">Related Record</label>
+              <p-select [options]="relatedRecordOptions" [(ngModel)]="newReminder.related_id" name="rRelId" optionLabel="label" optionValue="value" placeholder="Select record" [filter]="true" appendTo="body" [style]="{ width: '100%' }"></p-select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Title *</label>
+                <input pInputText [(ngModel)]="newReminder.title" name="rTitle" placeholder="Reminder title" required style="width: 100%;" />
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Category</label>
+                <p-select [options]="categoryOptions" [(ngModel)]="newReminder.category" name="rCat" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label style="font-weight: 600; font-size: 0.82rem;">Description</label>
+              <input pInputText [(ngModel)]="newReminder.description" name="rDesc" placeholder="Optional details" style="width: 100%;" />
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div *ngIf="reminderModalStep === 2" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Due Date *</label>
+                <input pInputText type="date" [(ngModel)]="newReminder.due_date" name="rDue" required style="width: 100%;" />
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Reminder Date *</label>
+                <input pInputText type="date" [(ngModel)]="newReminder.reminder_date" name="rRem" required style="width: 100%;" />
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Priority</label>
+                <p-select [options]="priorityOptions" [(ngModel)]="newReminder.priority" name="rPrio" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Notification Type</label>
+                <p-select [options]="notificationTypeOptions" [(ngModel)]="newReminder.notification_type" name="rType" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Repeat</label>
+                <p-select [options]="repeatOptions" [(ngModel)]="newReminder.repeat_frequency" name="rRep" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+          <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <span [style.width]="reminderModalStep === 1 ? '18px' : '6px'" [style.background]="reminderModalStep === 1 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+            <span [style.width]="reminderModalStep === 2 ? '18px' : '6px'" [style.background]="reminderModalStep === 2 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <p-button *ngIf="reminderModalStep === 1" label="Cancel" severity="secondary" [text]="true" (onClick)="showReminderModal = false"></p-button>
+            <p-button *ngIf="reminderModalStep === 2" label="Back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="reminderModalStep = 1"></p-button>
+            <p-button *ngIf="reminderModalStep === 1" label="Next" icon="pi pi-arrow-right" iconPos="right" (onClick)="reminderModalStep = 2"></p-button>
+            <p-button *ngIf="reminderModalStep === 2" [label]="editingReminderId ? 'Update Reminder' : 'Save Reminder'" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="saveReminder()"></p-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- SNOOZE / RESCHEDULE DIALOG -->
+  <p-dialog header="Snooze / Reschedule Reminder" [(visible)]="showSnoozeModal" [modal]="true" [style]="{ width: '26rem' }" [draggable]="false">
+    <div style="display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem;">
+      <div style="display: flex; gap: 0.5rem;">
+        <p-button label="+1 Day" size="small" severity="secondary" (onClick)="snoozeDays(1)"></p-button>
+        <p-button label="+3 Days" size="small" severity="secondary" (onClick)="snoozeDays(3)"></p-button>
+        <p-button label="+5 Days" size="small" severity="secondary" (onClick)="snoozeDays(5)"></p-button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label style="font-weight: 600; font-size: 0.82rem;">Custom Date</label>
+        <input pInputText type="date" [(ngModel)]="snoozeCustomDate" style="width: 100%;" />
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showSnoozeModal = false"></p-button>
+        <p-button label="Apply Date" icon="pi pi-check" (onClick)="snoozeCustom()"></p-button>
+      </div>
+    </div>
+  </p-dialog>
+</section>

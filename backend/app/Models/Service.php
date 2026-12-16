@@ -15,10 +15,12 @@ class Service extends Model
         'description',
         'default_price',
         'billing_cycle',
+        'is_active',
     ];
 
     protected $casts = [
         'default_price' => 'decimal:2',
+        'is_active' => 'boolean',
     ];
 
     public function billings(): HasMany

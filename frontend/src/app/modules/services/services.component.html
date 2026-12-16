@@ -1,0 +1,114 @@
+<section>
+  <div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <h3>Services Provided</h3>
+      <p-button label="Add Service" icon="pi pi-plus" (onClick)="openServiceModal()"></p-button>
+    </div>
+
+    <div *ngIf="!services.length" class="empty-state">No services added yet.</div>
+
+    <p-table *ngIf="services.length" [value]="services" styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template #header>
+        <tr>
+          <th>Name</th>
+          <th>Default Price</th>
+          <th>Billing Cycle</th>
+          <th>Status</th>
+          <th style="width: 110px;">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-s>
+        <tr>
+          <td style="font-weight: 600;">{{ s.name }}</td>
+          <td>₹{{ s.default_price }}</td>
+          <td><p-tag [value]="s.billing_cycle" severity="info"></p-tag></td>
+          <td>
+            <p-tag
+              [value]="s.is_active !== false ? 'Active' : 'Inactive'"
+              [severity]="s.is_active !== false ? 'success' : 'danger'"
+            ></p-tag>
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.25rem;">
+              <p-button
+                icon="pi pi-eye"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openViewEditService(s)"
+              ></p-button>
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="deleteService(s.id)"
+              ></p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <p-dialog
+    [header]="editingServiceId ? 'View / Edit Service' : 'Add New Service'"
+    [(visible)]="showServiceModal"
+    [modal]="true"
+    [style]="{ width: '28rem' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <form (ngSubmit)="saveService()" style="display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label for="sName" style="font-weight: 600; font-size: 0.875rem;">Service Name *</label>
+        <input pInputText id="sName" [(ngModel)]="newService.name" name="sName" placeholder="e.g. Domain &amp; Hosting" required style="width: 100%;" />
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label for="sPrice" style="font-weight: 600; font-size: 0.875rem;">Default Price (₹) *</label>
+        <p-inputnumber
+          inputId="sPrice"
+          [(ngModel)]="newService.default_price"
+          name="sPrice"
+          mode="currency"
+          currency="INR"
+          locale="en-IN"
+          [min]="0"
+          [style]="{ width: '100%' }"
+        ></p-inputnumber>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="sCycle" style="font-weight: 600; font-size: 0.875rem;">Billing Cycle</label>
+          <p-select
+            inputId="sCycle"
+            [options]="cycleOptions"
+            [(ngModel)]="newService.billing_cycle"
+            name="sCycle"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            [style]="{ width: '100%' }"
+          ></p-select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="sActive" style="font-weight: 600; font-size: 0.875rem;">Status</label>
+          <p-select
+            inputId="sActive"
+            [options]="statusOptions"
+            [(ngModel)]="newService.is_active"
+            name="sActive"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            [style]="{ width: '100%' }"
+          ></p-select>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showServiceModal = false"></p-button>
+        <p-button type="submit" [label]="editingServiceId ? 'Update Service' : 'Save Service'" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting"></p-button>
+      </div>
+    </form>
+  </p-dialog>
+</section>

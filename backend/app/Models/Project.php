@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Project extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'client_id',
+        'service_id',
+        'staff_id',
+        'project_name',
+        'payment_plan',
+        'price',
+        'total_price_quoted',
+        'payment_type',
+        'payment_mode',
+    ];
+
+    protected $casts = [
+        'price' => 'decimal:2',
+        'total_price_quoted' => 'decimal:2',
+    ];
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class);
+    }
+}

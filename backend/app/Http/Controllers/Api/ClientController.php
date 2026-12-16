@@ -20,8 +20,10 @@ class ClientController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'company_name' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:50',
+            'phone' => ['nullable', 'string', 'max:14', 'regex:/^(\+91[\-\s]?)?[6-9]\d{9}$/'],
             'email' => 'nullable|email|max:255',
+            'gst' => 'nullable|string|max:50',
+            'address' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
 
@@ -31,7 +33,7 @@ class ClientController extends Controller
 
     public function show(Client $client): JsonResponse
     {
-        $client->load(['billings.service']);
+        $client->load(['billings.service', 'projects.service', 'projects.staff']);
         return response()->json($client);
     }
 
@@ -40,8 +42,10 @@ class ClientController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'company_name' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:50',
+            'phone' => ['nullable', 'string', 'max:14', 'regex:/^(\+91[\-\s]?)?[6-9]\d{9}$/'],
             'email' => 'nullable|email|max:255',
+            'gst' => 'nullable|string|max:50',
+            'address' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
 

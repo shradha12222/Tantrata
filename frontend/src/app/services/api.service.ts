@@ -35,6 +35,14 @@ export class ApiService {
     return this.http.post(`${this.baseUrl}/services`, data);
   }
 
+  updateService(id: number, data: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/services/${id}`, data);
+  }
+
+  deleteService(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/services/${id}`);
+  }
+
   getBillings(status?: string): Observable<any[]> {
     const url = status && status !== 'all'
       ? `${this.baseUrl}/billings?status=${status}`
@@ -48,5 +56,96 @@ export class ApiService {
 
   markBillingPaid(id: number): Observable<any> {
     return this.http.patch(`${this.baseUrl}/billings/${id}/mark-paid`, {});
+  }
+
+  getProjects(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/projects`);
+  }
+
+  createProject(data: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/projects`, data);
+  }
+
+  updateProject(id: number, data: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/projects/${id}`, data);
+  }
+
+  deleteProject(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/projects/${id}`);
+  }
+
+  getStaff(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/staff`);
+  }
+
+  createStaff(data: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/staff`, data);
+  }
+
+  updateStaff(id: number, data: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/staff/${id}`, data);
+  }
+
+  deleteStaff(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/staff/${id}`);
+  }
+
+  // Notifications & Reminders
+  getReminderDashboard(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/reminders/dashboard`);
+  }
+
+  getReminders(params: Record<string, string> = {}): Observable<any[]> {
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `${this.baseUrl}/reminders?${query}` : `${this.baseUrl}/reminders`;
+    return this.http.get<any[]>(url);
+  }
+
+  createReminder(data: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/reminders`, data);
+  }
+
+  updateReminder(id: number, data: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/reminders/${id}`, data);
+  }
+
+  completeReminder(id: number): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/reminders/${id}/complete`, {});
+  }
+
+  snoozeReminder(id: number, snoozed_until: string): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/reminders/${id}/snooze`, { snoozed_until });
+  }
+
+  rescheduleReminder(id: number, reminder_date: string, due_date?: string): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/reminders/${id}/reschedule`, { reminder_date, due_date });
+  }
+
+  cancelReminder(id: number): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/reminders/${id}/cancel`, {});
+  }
+
+  syncReminders(): Observable<any> {
+    return this.http.post(`${this.baseUrl}/reminders/sync`, {});
+  }
+
+  getNotifications(limit = 50): Observable<any> {
+    return this.http.get(`${this.baseUrl}/notifications?limit=${limit}`);
+  }
+
+  markNotificationRead(id: number): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/notifications/${id}/read`, {});
+  }
+
+  markAllNotificationsRead(): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/notifications/mark-all-read`, {});
+  }
+
+  getReminderSettings(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/reminder-settings`);
+  }
+
+  updateReminderSettings(settings: any[]): Observable<any[]> {
+    return this.http.put<any[]>(`${this.baseUrl}/reminder-settings`, { settings });
   }
 }

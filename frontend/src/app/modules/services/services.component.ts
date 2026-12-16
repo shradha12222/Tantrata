@@ -1,0 +1,101 @@
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ApiService } from '../../services/api.service';
+
+@Component({
+  selector: 'app-services',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    DialogModule,
+    ButtonModule,
+    SelectModule,
+    InputTextModule,
+    InputNumberModule,
+    TableModule,
+    TagModule,
+  ],
+  templateUrl: './services.component.html',
+  styleUrl: './services.component.scss',
+})
+export class ServicesComponent implements OnInit {
+  private api = inject(ApiService);
+  private cdr = inject(ChangeDetectorRef);
+
+  services: any[] = [];
+  showServiceModal = false;
+  isSubmitting = false;
+  editingServiceId: number | null = null;
+  newService = { name: '', default_price: 0, billing_cycle: 'yearly', is_active: true };
+  cycleOptions = [
+    { label: 'One Time', value: 'one_time' },
+    { label: 'Monthly', value: 'monthly' },
+    { label: 'Yearly', value: 'yearly' },
+  ];
+  statusOptions = [
+    { label: 'Active', value: true },
+    { label: 'Inactive', value: false },
+  ];
+
+  ngOnInit(): void {
+    this.loadServices();
+  }
+
+  loadServices(): void {
+    this.api.getServices().subscribe({
+      next: (res) => {
+        this.services = res;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  openServiceModal(): void {
+    this.editingServiceId = null;
+    this.newService = { name: '', default_price: 0, billing_cycle: 'yearly', is_active: true };
+    this.showServiceModal = true;
+  }
+
+  openViewEditService(s: any): void {
+    this.editingServiceId = s.id;
+    this.newService = {
+      name: s.name || '',
+      default_price: Number(s.default_price) || 0,
+      billing_cycle: s.billing_cycle || 'yearly',
+      is_active: s.is_active !== false,
+    };
+    this.showServiceModal = true;
+  }
+
+  saveService(): void {
+    if (this.isSubmitting || !this.newService.name.trim()) return;
+    this.isSubmitting = true;
+    const req$ = this.editingServiceId
+      ? this.api.updateService(this.editingServiceId, this.newService)
+      : this.api.createService(this.newService);
+
+    req$.subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.showServiceModal = false;
+        this.loadServices();
+      },
+      error: () => (this.isSubmitting = false),
+    });
+  }
+
+  deleteService(id: number): void {
+    this.api.deleteService(id).subscribe({
+      next: () => this.loadServices(),
+    });
+  }
+}
