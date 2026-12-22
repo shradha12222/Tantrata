@@ -74,6 +74,31 @@ export class ApiService {
     return this.http.delete(`${this.baseUrl}/projects/${id}`);
   }
 
+  // Project Multiple Services, Renewals & Payments
+  getProjectServices(projectId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/projects/${projectId}/services`);
+  }
+
+  createProjectService(projectId: number, data: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/projects/${projectId}/services`, data);
+  }
+
+  updateProjectService(projectServiceId: number, data: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/project-services/${projectServiceId}`, data);
+  }
+
+  deleteProjectService(projectServiceId: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/project-services/${projectServiceId}`);
+  }
+
+  recordProjectServicePayment(projectServiceId: number, data: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/project-services/${projectServiceId}/payments`, data);
+  }
+
+  renewProjectService(projectServiceId: number, data: any = {}): Observable<any> {
+    return this.http.post(`${this.baseUrl}/project-services/${projectServiceId}/renew`, data);
+  }
+
   getStaff(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/staff`);
   }

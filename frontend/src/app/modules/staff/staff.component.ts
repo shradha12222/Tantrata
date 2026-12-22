@@ -7,6 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { MessageService } from 'primeng/api';
 import { ApiService } from '../../services/api.service';
 
 @Component({
@@ -28,10 +29,12 @@ import { ApiService } from '../../services/api.service';
 export class StaffComponent implements OnInit {
   private api = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
+  private messageService = inject(MessageService);
 
   staff: any[] = [];
   showStaffModal = false;
   isSubmitting = false;
+  formError = '';
   showPassword = false;
   showConfirmPassword = false;
   editingStaffId: number | null = null;
@@ -63,6 +66,7 @@ export class StaffComponent implements OnInit {
 
   openStaffModal(): void {
     this.editingStaffId = null;
+    this.formError = '';
     this.showPassword = false;
     this.showConfirmPassword = false;
     this.newStaff = { name: '', phone: '', email: '', password: '', password_confirmation: '', role: 'staff', is_active: true };
@@ -84,7 +88,28 @@ export class StaffComponent implements OnInit {
   }
 
   saveStaff(): void {
-    if (this.isSubmitting || !this.newStaff.name.trim()) return;
+    if (this.isSubmitting) return;
+    this.formError = '';
+    if (!this.newStaff.name.trim()) {
+      this.formError = 'Staff name is required.';
+      return;
+    }
+    if (this.newStaff.phone && !/^[6-9]\d{9}$/.test(this.newStaff.phone)) {
+      this.formError = 'Phone number must be a valid 10-digit Indian mobile number.';
+      return;
+    }
+    if (this.newStaff.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.newStaff.email)) {
+      this.formError = 'Please enter a valid email address.';
+      return;
+    }
+    if (!this.editingStaffId && (!this.newStaff.password || this.newStaff.password.length < 6)) {
+      this.formError = 'Password must be at least 6 characters.';
+      return;
+    }
+    if (!this.editingStaffId && this.newStaff.password !== this.newStaff.password_confirmation) {
+      this.formError = 'Password and Confirm Password do not match.';
+      return;
+    }
     this.isSubmitting = true;
     const payload: any = {
       name: this.newStaff.name.trim(),
@@ -106,6 +131,7 @@ export class StaffComponent implements OnInit {
       next: () => {
         this.isSubmitting = false;
         this.showStaffModal = false;
+        this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingStaffId ? 'Staff updated' : 'Staff created' });
         this.loadStaff();
       },
       error: () => (this.isSubmitting = false),
@@ -114,7 +140,10 @@ export class StaffComponent implements OnInit {
 
   deleteStaff(id: number): void {
     this.api.deleteStaff(id).subscribe({
-      next: () => this.loadStaff(),
+      next: () => {
+        this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Staff deleted' });
+        this.loadStaff();
+      },
     });
   }
 }

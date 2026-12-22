@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { MessageService } from 'primeng/api';
 import { ApiService } from '../../services/api.service';
 
 @Component({
@@ -26,6 +27,7 @@ import { ApiService } from '../../services/api.service';
 export class ClientsComponent implements OnInit {
   private api = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
+  private messageService = inject(MessageService);
 
   @Input() searchQuery = '';
   localSearch = '';
@@ -33,6 +35,7 @@ export class ClientsComponent implements OnInit {
   clients: any[] = [];
   showClientModal = false;
   isSubmitting = false;
+  formError = '';
   showHistoryModal = false;
   historyModalStep = 1;
   selectedClientHistory: any = null;
@@ -88,24 +91,39 @@ export class ClientsComponent implements OnInit {
   }
 
   openClientModal(): void {
+    this.formError = '';
     this.newClient = { name: '', company_name: '', phone: '', email: '', gst: '', notes: '' };
     this.showClientModal = true;
   }
 
   addClient(): void {
-    if (this.isSubmitting || !this.newClient.name.trim()) return;
+    if (this.isSubmitting) return;
+    this.formError = '';
+    if (!this.newClient.name.trim()) {
+      this.formError = 'Client name is required.';
+      return;
+    }
+    if (this.newClient.phone && !/^[6-9]\d{9}$/.test(this.newClient.phone)) {
+      this.formError = 'Phone number must be a valid 10-digit Indian mobile number.';
+      return;
+    }
+    if (this.newClient.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.newClient.email)) {
+      this.formError = 'Please enter a valid email address.';
+      return;
+    }
     this.isSubmitting = true;
     this.api.createClient({
       name: this.newClient.name.trim(),
       company_name: this.newClient.company_name || null,
       phone: this.newClient.phone ? `+91${this.newClient.phone.replace(/^\+91\s*/, '')}` : null,
       email: this.newClient.email || null,
-      gst: this.newClient.gst || null,
+      gst: this.newClient.gst ? this.newClient.gst.toUpperCase() : null,
       notes: this.newClient.notes || null,
     }).subscribe({
       next: () => {
         this.isSubmitting = false;
         this.showClientModal = false;
+        this.messageService.add({ severity: 'success', summary: 'Saved', detail: 'Client created successfully' });
         this.loadClients();
       },
       error: () => (this.isSubmitting = false),
@@ -136,7 +154,10 @@ export class ClientsComponent implements OnInit {
 
   deleteClient(id: number): void {
     this.api.deleteClient(id).subscribe({
-      next: () => this.loadClients(),
+      next: () => {
+        this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Client deleted' });
+        this.loadClients();
+      },
     });
   }
 }

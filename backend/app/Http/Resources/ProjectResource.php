@@ -23,6 +23,7 @@ class ProjectResource extends JsonResource
             'client' => $this->whenLoaded('client'),
             'service' => $this->whenLoaded('service'),
             'staff' => $this->whenLoaded('staff'),
+            'project_services' => $this->whenLoaded('projectServices'),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

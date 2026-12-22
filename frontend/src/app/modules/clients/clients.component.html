@@ -73,6 +73,9 @@
     [resizable]="false"
   >
     <form (ngSubmit)="addClient()" style="display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem;">
+      <div *ngIf="formError" style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 0.6rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600;">
+        {{ formError }}
+      </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div style="display: flex; flex-direction: column; gap: 0.35rem;">
           <label for="cName" style="font-weight: 600; font-size: 0.875rem;">Client Name *</label>
@@ -90,10 +93,10 @@
               pInputText
               id="cPhone"
               [(ngModel)]="newClient.phone"
+              (input)="newClient.phone = newClient.phone.replace(/[^0-9]/g, '').slice(0, 10)"
               name="cPhone"
               type="tel"
               maxlength="10"
-              pattern="[6-9][0-9]{9}"
               placeholder="9876543210"
               style="width: 100%;"
             />
@@ -101,11 +104,11 @@
         </div>
         <div style="display: flex; flex-direction: column; gap: 0.35rem;">
           <label for="cEmail" style="font-weight: 600; font-size: 0.875rem;">Email</label>
-          <input pInputText id="cEmail" [(ngModel)]="newClient.email" name="cEmail" placeholder="rahul@example.com" style="width: 100%;" />
+          <input pInputText id="cEmail" type="email" [(ngModel)]="newClient.email" name="cEmail" placeholder="rahul@example.com" style="width: 100%;" />
         </div>
         <div style="display: flex; flex-direction: column; gap: 0.35rem;">
           <label for="cGst" style="font-weight: 600; font-size: 0.875rem;">GST Number (Optional)</label>
-          <input pInputText id="cGst" [(ngModel)]="newClient.gst" name="cGst" maxlength="15" placeholder="e.g. 22AAAAA0000A1Z5" style="width: 100%;" />
+          <input pInputText id="cGst" [(ngModel)]="newClient.gst" (input)="newClient.gst = newClient.gst.toUpperCase()" name="cGst" maxlength="15" placeholder="e.g. 22AAAAA0000A1Z5" style="width: 100%; text-transform: uppercase;" />
         </div>
       </div>
 

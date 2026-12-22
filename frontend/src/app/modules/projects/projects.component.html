@@ -63,7 +63,7 @@
           <th>Outstanding</th>
           <th>Payment Type</th>
           <th>Payment Mode</th>
-          <th pFrozenColumn alignFrozen="right" style="width: 130px;">Actions</th>
+          <th pFrozenColumn alignFrozen="right" style="width: 165px;">Actions</th>
         </tr>
       </ng-template>
       <ng-template #body let-p>
@@ -71,7 +71,24 @@
           <td style="font-weight: 600;">{{ p.project_name || '-' }}</td>
           <td>{{ p.client?.name || ('Client #' + p.client_id) }}</td>
           <td>{{ p.client?.company_name || '-' }}</td>
-          <td>{{ p.service?.name || ('Service #' + p.service_id) }}</td>
+          <td>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 240px;">
+              <p-tag
+                *ngFor="let ps of p.project_services"
+                [value]="ps.service_name"
+                severity="info"
+                [rounded]="true"
+                [style]="{ 'font-size': '0.7rem', 'padding': '0.15rem 0.45rem' }"
+              ></p-tag>
+              <p-tag
+                *ngIf="!p.project_services?.length && p.service?.name"
+                [value]="p.service.name"
+                severity="info"
+                [rounded]="true"
+                [style]="{ 'font-size': '0.7rem', 'padding': '0.15rem 0.45rem' }"
+              ></p-tag>
+            </div>
+          </td>
           <td>{{ p.staff?.name || '-' }}</td>
           <td><p-tag [value]="p.payment_plan" severity="info" [rounded]="true"></p-tag></td>
           <td style="font-weight: 700; color: #2563eb;">₹{{ (p.total_price_quoted || p.price) | number:'1.2-2' }}</td>
@@ -81,6 +98,13 @@
           <td>{{ p.payment_mode || '-' }}</td>
           <td pFrozenColumn alignFrozen="right">
             <div style="display: flex; gap: 0.25rem;">
+              <p-button
+                icon="pi pi-list"
+                severity="info"
+                [text]="true"
+                [rounded]="true"
+                (onClick)="openProjectServices(p)"
+              ></p-button>
               <p-button
                 icon="pi pi-bell"
                 severity="warn"
@@ -113,84 +137,48 @@
     [header]="editingProjectId ? 'Edit Project' : 'Add Project'"
     [(visible)]="showProjectModal"
     [modal]="true"
-    [style]="{ width: '58rem', maxWidth: '95vw' }"
+    [style]="{ width: '86rem', maxWidth: '98vw' }"
     [contentStyle]="{ padding: '0' }"
     [draggable]="false"
     [resizable]="false"
   >
-    <div style="display: grid; grid-template-columns: 230px 1fr; min-height: 440px;">
-      <!-- Left Vertical Stepper + Preview -->
-      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
-        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
-          <div
-            (click)="projectModalStep = 1"
-            [style.background]="projectModalStep === 1 ? '#e5e7eb' : 'transparent'"
-            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
-          >
-            <span
-              [style.background]="projectModalStep === 1 ? '#111827' : '#ffffff'"
-              [style.color]="projectModalStep === 1 ? '#ffffff' : '#6b7280'"
-              [style.border]="projectModalStep === 1 ? 'none' : '1px solid #d1d5db'"
-              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
-            >1</span>
-            <span [style.fontWeight]="projectModalStep === 1 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Project Details</span>
+    <div style="display: flex; flex-direction: column; height: 75vh; max-height: 700px; overflow-y: auto; padding: 1.5rem; gap: 1rem;">
+      <!-- Top Header + Live Total / Collected / Outstanding -->
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem; flex-wrap: wrap; gap: 0.75rem;">
+        <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #111827;">
+          Project Details &amp; Services
+        </h3>
+        <div style="display: flex; gap: 0.5rem;">
+          <div style="background: #eff6ff; border-radius: 8px; padding: 0.35rem 0.75rem; text-align: center;">
+            <span style="font-size: 0.68rem; font-weight: 600; color: #2563eb;">Total: </span>
+            <span style="font-size: 0.8rem; font-weight: 700; color: #1d4ed8;">₹{{ newProject.total_price_quoted | number:'1.0-0' }}</span>
           </div>
-
-          <div style="width: 2px; height: 14px; background: #d1d5db; margin-left: 24px;"></div>
-
-          <div
-            (click)="goToProjectStep2()"
-            [style.background]="projectModalStep === 2 ? '#e5e7eb' : 'transparent'"
-            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
-          >
-            <span
-              [style.background]="projectModalStep === 2 ? '#111827' : '#ffffff'"
-              [style.color]="projectModalStep === 2 ? '#ffffff' : '#6b7280'"
-              [style.border]="projectModalStep === 2 ? 'none' : '1px solid #d1d5db'"
-              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
-            >2</span>
-            <span [style.fontWeight]="projectModalStep === 2 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Billing &amp; History</span>
+          <div style="background: #f0fdf4; border-radius: 8px; padding: 0.35rem 0.75rem; text-align: center;">
+            <span style="font-size: 0.68rem; font-weight: 600; color: #16a34a;">Collected: </span>
+            <span style="font-size: 0.8rem; font-weight: 700; color: #15803d;">₹{{ projectGivenAmount | number:'1.0-0' }}</span>
           </div>
-        </div>
-
-        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.6rem;">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem;">
-            <div style="background: #eff6ff; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
-              <div style="font-size: 0.65rem; font-weight: 600; color: #2563eb;">Total</div>
-              <div style="font-size: 0.72rem; font-weight: 700; color: #1d4ed8;">₹{{ newProject.total_price_quoted | number:'1.0-0' }}</div>
-            </div>
-            <div style="background: #f0fdf4; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
-              <div style="font-size: 0.65rem; font-weight: 600; color: #16a34a;">Collected</div>
-              <div style="font-size: 0.72rem; font-weight: 700; color: #15803d;">₹{{ projectGivenAmount | number:'1.0-0' }}</div>
-            </div>
-            <div style="background: #fef2f2; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
-              <div style="font-size: 0.65rem; font-weight: 600; color: #dc2626;">Outstanding</div>
-              <div style="font-size: 0.72rem; font-weight: 700; color: #b91c1c;">₹{{ projectDueAmount | number:'1.0-0' }}</div>
-            </div>
+          <div style="background: #fef2f2; border-radius: 8px; padding: 0.35rem 0.75rem; text-align: center;">
+            <span style="font-size: 0.68rem; font-weight: 600; color: #dc2626;">Outstanding: </span>
+            <span style="font-size: 0.8rem; font-weight: 700; color: #b91c1c;">₹{{ projectDueAmount | number:'1.0-0' }}</span>
           </div>
         </div>
       </div>
 
-      <!-- Right Content Area -->
-      <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
-        <div>
-          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">
-            STEP {{ projectModalStep }} OF 2
-          </div>
-          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
-            {{ projectModalStep === 1 ? 'Project Details' : 'Billing & Payment History' }}
-          </h3>
+      <div>
 
-          <!-- STEP 1 -->
-          <form *ngIf="projectModalStep === 1" (ngSubmit)="goToProjectStep2()" style="display: flex; flex-direction: column; gap: 1rem;">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                <label for="projName" style="font-weight: 600; font-size: 0.875rem;">Project Name</label>
-                <input pInputText id="projName" [(ngModel)]="newProject.project_name" name="projName" placeholder="e.g. E-commerce Website" style="width: 100%;" />
+          <!-- STEP 1: ONE-LINE PROJECT DETAILS + INLINE SERVICES ACCORDION -->
+          <form *ngIf="projectModalStep === 1" (ngSubmit)="saveProject()" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr 1.6fr 1fr; gap: 0.75rem; align-items: end; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.85rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label for="projName" style="font-weight: 600; font-size: 0.75rem; color: #475569;">Project Name</label>
+                <input pInputText id="projName" [(ngModel)]="newProject.project_name" name="projName" placeholder="e.g. E-commerce Site" style="width: 100%;" />
               </div>
 
-              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                <label for="projClient" style="font-weight: 600; font-size: 0.875rem;">Client</label>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <label for="projClient" style="font-weight: 600; font-size: 0.75rem; color: #475569;">Client</label>
+                  <span (click)="showQuickClientModal = true" style="font-size: 0.68rem; font-weight: 700; color: #111827; background: #e2e8f0; padding: 0.1rem 0.45rem; border-radius: 999px; cursor: pointer;">+ New</span>
+                </div>
                 <p-select
                   inputId="projClient"
                   [options]="clients"
@@ -204,61 +192,30 @@
                   [style]="{ width: '100%' }"
                 ></p-select>
               </div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                <label for="projService" style="font-weight: 600; font-size: 0.875rem;">Service</label>
-                <p-select
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <label for="projService" style="font-weight: 600; font-size: 0.75rem; color: #475569;">Services</label>
+                  <span (click)="showQuickServiceModal = true" style="font-size: 0.68rem; font-weight: 700; color: #111827; background: #e2e8f0; padding: 0.1rem 0.45rem; border-radius: 999px; cursor: pointer;">+ New</span>
+                </div>
+                <p-multiselect
                   inputId="projService"
                   [options]="services"
-                  [(ngModel)]="newProject.service_id"
+                  [(ngModel)]="newProject.selected_service_ids"
                   name="projService"
                   optionLabel="name"
                   optionValue="id"
-                  placeholder="Select Service"
+                  display="chip"
+                  placeholder="Select Services"
                   [filter]="true"
                   appendTo="body"
-                  (onChange)="onProjectServiceChange()"
+                  (onChange)="onProjectServiceChange(); buildStep2Services()"
                   [style]="{ width: '100%' }"
-                ></p-select>
+                ></p-multiselect>
               </div>
 
-              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                <label for="projStaff" style="font-weight: 600; font-size: 0.875rem;">Assign To (Staff)</label>
-                <p-select
-                  inputId="projStaff"
-                  [options]="staff"
-                  [(ngModel)]="newProject.staff_id"
-                  name="projStaff"
-                  optionLabel="name"
-                  optionValue="id"
-                  placeholder="Select Staff (Optional)"
-                  [showClear]="true"
-                  [filter]="true"
-                  appendTo="body"
-                  [style]="{ width: '100%' }"
-                ></p-select>
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                <label for="projPlan" style="font-weight: 600; font-size: 0.875rem;">Payment Plan</label>
-                <p-select
-                  inputId="projPlan"
-                  [options]="paymentPlanOptions"
-                  [(ngModel)]="newProject.payment_plan"
-                  name="projPlan"
-                  optionLabel="label"
-                  optionValue="value"
-                  appendTo="body"
-                  [style]="{ width: '100%' }"
-                ></p-select>
-              </div>
-
-              <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                <label for="projTotalQuoted" style="font-weight: 600; font-size: 0.875rem;">Total Price Quoted (₹)</label>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label for="projTotalQuoted" style="font-weight: 600; font-size: 0.75rem; color: #475569;">Total Quoted (₹)</label>
                 <p-inputnumber
                   inputId="projTotalQuoted"
                   [(ngModel)]="newProject.total_price_quoted"
@@ -271,15 +228,224 @@
                 ></p-inputnumber>
               </div>
             </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
-              <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showProjectModal = false"></p-button>
-              <p-button type="submit" label="Next" icon="pi pi-arrow-right" iconPos="right"></p-button>
-            </div>
           </form>
 
-          <!-- STEP 2 -->
-          <div *ngIf="projectModalStep === 2" style="display: flex; flex-direction: column; gap: 1rem;">
+          <!-- INLINE SERVICES & PAYMENTS ACCORDION -->
+          <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.82rem; color: #64748b;">Click any service card to configure details, payment methods &amp; wallet</span>
+              <p-button *ngIf="editingProjectId" label="Add Service" icon="pi pi-plus" size="small" (onClick)="openAddProjectService()"></p-button>
+            </div>
+
+            <div *ngIf="!step2Services.length" class="empty-state">
+              No services selected in Step 1.
+            </div>
+
+            <p-table *ngIf="step2Services.length" [value]="step2Services" styleClass="p-datatable-sm">
+              <ng-template #header>
+                <tr>
+                  <th style="width: 36px;"></th>
+                  <th>Service</th>
+                  <th>Frequency</th>
+                  <th>Total</th>
+                  <th>Paid</th>
+                  <th>Due</th>
+                  <th>Status</th>
+                  <th style="width: 110px;">Actions</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-item let-i="rowIndex">
+                <tr (click)="expandedServiceIndex = expandedServiceIndex === i ? null : i" style="cursor: pointer;">
+                  <td><i [class]="expandedServiceIndex === i ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" style="font-size: 0.75rem;"></i></td>
+                  <td style="font-weight: 600;">{{ item.service_name }}</td>
+                  <td><p-tag [value]="item.billing_frequency" severity="secondary" [rounded]="true"></p-tag></td>
+                  <td style="color: #2563eb; font-weight: 700;">₹{{ item.total_cost | number:'1.0-0' }}</td>
+                  <td style="color: #16a34a; font-weight: 700;">₹{{ (item.payment_summary?.total_amount_received || 0) | number:'1.0-0' }}</td>
+                  <td style="color: #dc2626; font-weight: 700;">₹{{ (item.payment_summary?.outstanding_amount || 0) | number:'1.0-0' }}</td>
+                  <td [style.color]="item.payment_summary?.payment_status === 'Fully Paid' ? '#16a34a' : item.payment_summary?.payment_status === 'Partially Paid' ? '#d97706' : '#dc2626'" style="font-weight: 700;">
+                    {{ item.payment_summary?.payment_status || 'Unpaid' }}
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    <div style="display: flex; gap: 0.2rem;">
+                      <p-button *ngIf="!item.is_unsaved" icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" (onClick)="openEditProjectService(item)"></p-button>
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="expandedServiceIndex === i">
+                  <td colspan="8" style="background: #f8fafc; padding: 1rem;">
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; margin-bottom: 0.75rem;">
+                      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Assigned Staff</label>
+                        <p-select [options]="staff" [(ngModel)]="item.staff_id" [name]="'accStaff' + i" optionLabel="name" optionValue="id" placeholder="Select Staff" [showClear]="true" [filter]="true" appendTo="body" [style]="{ width: '100%' }"></p-select>
+                      </div>
+                      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Start Date</label>
+                        <p-datepicker [(ngModel)]="item.start_date" [name]="'accStart' + i" dateFormat="yy-mm-dd" dataType="string" appendTo="body" (onSelect)="recalculateItemRenewalDate(item)" [style]="{ width: '100%' }"></p-datepicker>
+                      </div>
+                      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Renewal Date</label>
+                        <p-datepicker [(ngModel)]="item.renewal_date" [name]="'accRenew' + i" dateFormat="yy-mm-dd" dataType="string" appendTo="body" [style]="{ width: '100%' }"></p-datepicker>
+                      </div>
+                      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Plan (Frequency)</label>
+                        <p-select [options]="billingFrequencyOptions" [(ngModel)]="item.billing_frequency" [name]="'accPlan' + i" optionLabel="label" optionValue="value" appendTo="body" (onChange)="recalculateItemRenewalDate(item)" [style]="{ width: '100%' }"></p-select>
+                      </div>
+                      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Cost (₹)</label>
+                        <p-inputnumber [(ngModel)]="item.total_cost" [name]="'accCost' + i" mode="currency" currency="INR" locale="en-IN" [min]="0" (ngModelChange)="onServiceCostChange(item)" [style]="{ width: '100%' }"></p-inputnumber>
+                      </div>
+                    </div>
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.85rem; margin-bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                      <div style="font-size: 0.78rem; font-weight: 700; color: #111827;">Record Payment</div>
+
+                      <!-- Payment Type Cards -->
+                      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem;">
+                        <div
+                          (click)="item.payment_type = 'pre_payment'"
+                          [style.borderColor]="(item.payment_type || 'pre_payment') === 'pre_payment' ? '#111827' : '#e5e7eb'"
+                          [style.background]="(item.payment_type || 'pre_payment') === 'pre_payment' ? '#f8fafc' : '#ffffff'"
+                          style="border: 2px solid #e5e7eb; border-radius: 10px; padding: 0.6rem 0.75rem; cursor: pointer;"
+                        >
+                          <div style="font-weight: 700; font-size: 0.82rem; color: #111827;">Pre-Payment</div>
+                          <div style="font-size: 0.72rem; color: #64748b;">100% Advance</div>
+                        </div>
+                        <div
+                          (click)="item.payment_type = 'hybrid'"
+                          [style.borderColor]="item.payment_type === 'hybrid' ? '#111827' : '#e5e7eb'"
+                          [style.background]="item.payment_type === 'hybrid' ? '#f8fafc' : '#ffffff'"
+                          style="border: 2px solid #e5e7eb; border-radius: 10px; padding: 0.6rem 0.75rem; cursor: pointer;"
+                        >
+                          <div style="font-weight: 700; font-size: 0.82rem; color: #111827;">Hybrid (50/50)</div>
+                          <div style="font-size: 0.72rem; color: #64748b;">50% Advance + 50% Post</div>
+                        </div>
+                        <div
+                          (click)="item.payment_type = 'post_payment'"
+                          [style.borderColor]="item.payment_type === 'post_payment' ? '#111827' : '#e5e7eb'"
+                          [style.background]="item.payment_type === 'post_payment' ? '#f8fafc' : '#ffffff'"
+                          style="border: 2px solid #e5e7eb; border-radius: 10px; padding: 0.6rem 0.75rem; cursor: pointer;"
+                        >
+                          <div style="font-weight: 700; font-size: 0.82rem; color: #111827;">Post-Payment</div>
+                          <div style="font-size: 0.72rem; color: #64748b;">100% After Completion</div>
+                        </div>
+                      </div>
+
+                      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.65rem;">
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                          <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Payment Date</label>
+                          <p-datepicker [(ngModel)]="item._payDate" [ngModelOptions]="{standalone: true}" dateFormat="yy-mm-dd" dataType="string" appendTo="body" [style]="{ width: '100%' }"></p-datepicker>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                          <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Method</label>
+                          <p-select [options]="servicePaymentMethodOptions" [(ngModel)]="item._payMethod" [ngModelOptions]="{standalone: true}" placeholder="UPI" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                          <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Amount (₹)</label>
+                          <p-inputnumber [(ngModel)]="item._payAmount" [ngModelOptions]="{standalone: true}" mode="currency" currency="INR" locale="en-IN" [min]="0" [style]="{ width: '100%' }"></p-inputnumber>
+                        </div>
+                      </div>
+
+                      <div style="display: grid; grid-template-columns: 1fr auto; gap: 0.65rem; align-items: end;">
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                          <label style="font-size: 0.72rem; font-weight: 600; color: #64748b;">Notes</label>
+                          <input pInputText [(ngModel)]="item._payNotes" [ngModelOptions]="{standalone: true}" placeholder="Optional payment notes..." style="width: 100%;" />
+                        </div>
+                        <p-button label="Add Payment" icon="pi pi-plus" size="small" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="quickAddServicePayment(item)"></p-button>
+                      </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                      <p-button
+                        [label]="item._showHistory ? 'Hide History' : 'History (' + (item.payments?.length || 0) + ')'"
+                        icon="pi pi-history"
+                        size="small"
+                        severity="secondary"
+                        [outlined]="true"
+                        (onClick)="item._showHistory = !item._showHistory"
+                      ></p-button>
+                      <p-button *ngIf="!item.is_unsaved" label="Renew" icon="pi pi-refresh" size="small" severity="info" (onClick)="renewServiceItem(item)"></p-button>
+                    </div>
+
+                    <!-- Inline Compact Payment & Activity History -->
+                    <div *ngIf="item._showHistory" style="margin-top: 0.6rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.65rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem;">
+                      <!-- Left: Cycle-Wise Payments -->
+                      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.65rem; max-height: 210px; overflow-y: auto;">
+                        <div style="font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem;">Payment History (By Cycle)</div>
+                        <div *ngIf="!item.payments?.length && !item.periods?.length" style="font-size: 0.74rem; color: #94a3b8; padding: 0.5rem 0;">No payments recorded yet.</div>
+                        <div *ngIf="item.periods?.length; else flatPayments" style="display: flex; flex-direction: column; gap: 0.45rem;">
+                          <div *ngFor="let per of item.periods" style="border: 1px solid #e2e8f0; border-radius: 7px; padding: 0.35rem 0.45rem; background: #f8fafc;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                              <span style="font-size: 0.68rem; font-weight: 700; color: #1e40af;">Cycle #{{ per.period_number }} ({{ per.start_date }} → {{ per.renewal_date }})</span>
+                              <span style="font-size: 0.64rem; font-weight: 600; color: #64748b;">₹{{ per.total_cost | number:'1.0-0' }}</span>
+                            </div>
+                            <div *ngIf="!getPeriodPayments(item, per.id).length" style="font-size: 0.68rem; color: #94a3b8;">No payments in this cycle.</div>
+                            <div *ngFor="let pay of getPeriodPayments(item, per.id)" style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.25rem 0.35rem; background: #ffffff; border-radius: 5px; font-size: 0.72rem; margin-top: 0.2rem;">
+                              <div style="display: flex; align-items: center; gap: 0.4rem; min-width: 0;">
+                                <span style="color: #64748b; font-size: 0.68rem; white-space: nowrap;">{{ pay.payment_date }}</span>
+                                <span style="background: #e0f2fe; color: #0369a1; font-size: 0.62rem; font-weight: 600; padding: 0.08rem 0.35rem; border-radius: 999px; white-space: nowrap;">
+                                  {{ (pay.payment_type || (pay.payment_stage === 'post_service' ? 'post_payment' : item.payment_type === 'hybrid' ? 'hybrid' : 'pre_payment')) === 'hybrid' ? 'Hybrid' : (pay.payment_type || (pay.payment_stage === 'post_service' ? 'post_payment' : item.payment_type === 'hybrid' ? 'hybrid' : 'pre_payment')) === 'post_payment' ? 'Post' : 'Pre' }}
+                                </span>
+                                <span style="color: #475569; font-size: 0.68rem; white-space: nowrap;">{{ pay.payment_method }}</span>
+                                <span *ngIf="pay.notes" style="color: #94a3b8; font-size: 0.68rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">· {{ pay.notes }}</span>
+                              </div>
+                              <span style="font-weight: 700; color: #16a34a; white-space: nowrap;">₹{{ pay.amount | number:'1.0-2' }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <ng-template #flatPayments>
+                          <div *ngIf="item.payments?.length" style="display: flex; flex-direction: column; gap: 0.35rem;">
+                            <div *ngFor="let pay of item.payments" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.35rem 0.45rem; background: #f8fafc; border-radius: 6px; font-size: 0.74rem;">
+                              <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0;">
+                                <span style="color: #64748b; font-size: 0.7rem; white-space: nowrap;">{{ pay.payment_date }}</span>
+                                <span style="background: #e0f2fe; color: #0369a1; font-size: 0.64rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 999px; white-space: nowrap;">
+                                  {{ (pay.payment_type || (pay.payment_stage === 'post_service' ? 'post_payment' : item.payment_type === 'hybrid' ? 'hybrid' : 'pre_payment')) === 'hybrid' ? 'Hybrid' : (pay.payment_type || (pay.payment_stage === 'post_service' ? 'post_payment' : item.payment_type === 'hybrid' ? 'hybrid' : 'pre_payment')) === 'post_payment' ? 'Post' : 'Pre' }}
+                                </span>
+                                <span style="color: #475569; font-size: 0.7rem; white-space: nowrap;">{{ pay.payment_method }}</span>
+                                <span *ngIf="pay.notes" style="color: #94a3b8; font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">· {{ pay.notes }}</span>
+                              </div>
+                              <span style="font-weight: 700; color: #16a34a; white-space: nowrap;">₹{{ pay.amount | number:'1.0-2' }}</span>
+                            </div>
+                          </div>
+                        </ng-template>
+                      </div>
+
+                      <!-- Right: Activity & Renewal Timeline -->
+                      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 0.65rem; max-height: 195px; overflow-y: auto;">
+                        <div style="font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem;">Activity &amp; Renewals</div>
+                        <div *ngIf="!item.histories?.length" style="font-size: 0.74rem; color: #94a3b8; padding: 0.5rem 0;">No activity recorded yet.</div>
+                        <div *ngIf="item.histories?.length" style="display: flex; flex-direction: column; gap: 0.3rem; border-left: 2px solid #e2e8f0; margin-left: 0.35rem; padding-left: 0.6rem;">
+                          <ng-container *ngFor="let h of item.histories">
+                            <div *ngIf="h.event_type === 'service_renewed' || h.title?.toLowerCase()?.includes('renew')"
+                                 style="position: relative; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 0.72rem; padding: 0.3rem 0.5rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px;">
+                              <div style="display: flex; align-items: center; gap: 0.35rem; min-width: 0;">
+                                <span style="background: #2563eb; color: #fff; font-size: 0.6rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 999px; text-transform: uppercase; white-space: nowrap;">Renewal</span>
+                                <span style="color: #1e3a8a; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" [title]="h.title">{{ h.title }}</span>
+                              </div>
+                              <span style="color: #3b82f6; font-size: 0.68rem; white-space: nowrap;">{{ h.created_at | date:'dd MMM, h:mm a' }}</span>
+                            </div>
+                            <div *ngIf="h.event_type !== 'service_renewed' && !h.title?.toLowerCase()?.includes('renew')"
+                                 style="position: relative; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 0.72rem; padding: 0.28rem 0.5rem; background: #f8fafc; border-radius: 6px;">
+                              <div style="display: flex; align-items: center; gap: 0.35rem; min-width: 0;">
+                                <span style="background: #dcfce7; color: #15803d; font-size: 0.6rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 999px; text-transform: uppercase; white-space: nowrap;">Done</span>
+                                <span style="color: #334155; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" [title]="h.title">{{ h.title }}</span>
+                              </div>
+                              <span style="color: #94a3b8; font-size: 0.68rem; white-space: nowrap;">{{ h.created_at | date:'dd MMM, h:mm a' }}</span>
+                            </div>
+                          </ng-container>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+
+            <div style="display: flex; justify-content: flex-end; align-items: center; padding-top: 0.75rem; border-top: 1px solid #e5e7eb;">
+              <p-button [label]="editingProjectId ? 'Update Project' : 'Save Project'" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="saveProject()"></p-button>
+            </div>
+          </div>
+
+          <!-- STEP 3: BILLING & PAYMENT HISTORY -->
+          <div *ngIf="projectModalStep === 3" style="display: flex; flex-direction: column; gap: 1rem;">
             <div style="padding: 0.85rem; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; display: flex; flex-direction: column; gap: 0.75rem;">
               <div style="font-weight: 600; font-size: 0.875rem; color: #111827;">Add Payment</div>
               <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
@@ -358,14 +524,12 @@
                 <span style="width: 18px; height: 6px; background: #111827; border-radius: 999px;"></span>
               </div>
               <div style="display: flex; gap: 0.5rem;">
-                <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="projectModalStep = 1"></p-button>
                 <p-button [label]="editingProjectId ? 'Update Project' : 'Save Project'" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="saveProject()"></p-button>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
   </p-dialog>
 
   <!-- SET REMINDER DIALOG (2-STEP SPLIT WIZARD) -->
@@ -458,5 +622,326 @@
         </div>
       </div>
     </div>
+  </p-dialog>
+
+  <!-- PROJECT SERVICES & RENEWALS MODAL -->
+  <p-dialog
+    [header]="(selectedProjectForServices?.project_name || 'Project') + ' — Services & Renewals'"
+    [(visible)]="showProjectServicesModal"
+    [modal]="true"
+    [style]="{ width: '86rem', maxWidth: '98vw' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="font-size: 0.85rem; color: #64748b;">
+          Client: <strong>{{ selectedProjectForServices?.client?.name || '-' }}</strong>
+        </div>
+        <p-button label="Add Service" icon="pi pi-plus" size="small" (onClick)="openAddProjectService()"></p-button>
+      </div>
+
+      <div *ngIf="!projectServicesList.length" class="empty-state">
+        No services added to this project yet. Click "Add Service" to add one.
+      </div>
+
+      <p-table
+        *ngIf="projectServicesList.length"
+        [value]="projectServicesList"
+        [scrollable]="true"
+        [tableStyle]="{ 'min-width': '62rem' }"
+        styleClass="p-datatable-sm p-datatable-striped"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Service</th>
+            <th>Dates</th>
+            <th>Duration</th>
+            <th>Frequency</th>
+            <th>Total Cost</th>
+            <th>Payment Type</th>
+            <th>Received</th>
+            <th>Outstanding</th>
+            <th>Payment Status</th>
+            <th>Status</th>
+            <th pFrozenColumn alignFrozen="right" style="width: 165px;">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr>
+            <td style="font-weight: 600;">{{ item.service_name }}</td>
+            <td style="font-size: 0.78rem;">
+              <div>Start: {{ item.start_date }}</div>
+              <div>Renew: {{ item.renewal_date }}</div>
+            </td>
+            <td>{{ item.duration_label || '-' }}</td>
+            <td><p-tag [value]="item.billing_frequency" severity="secondary" [rounded]="true"></p-tag></td>
+            <td style="font-weight: 700; color: #2563eb;">₹{{ item.total_cost | number:'1.2-2' }}</td>
+            <td>{{ item.payment_type === 'pre_payment' ? 'Pre-Payment' : item.payment_type === 'hybrid' ? 'Hybrid (50/50)' : 'Post-Payment' }}</td>
+            <td style="font-weight: 700; color: #16a34a;">₹{{ (item.payment_summary?.total_amount_received || 0) | number:'1.2-2' }}</td>
+            <td style="font-weight: 700; color: #dc2626;">₹{{ (item.payment_summary?.outstanding_amount || 0) | number:'1.2-2' }}</td>
+            <td>
+              <p-tag
+                [value]="item.payment_summary?.payment_status || 'Unpaid'"
+                [severity]="item.payment_summary?.payment_status === 'Fully Paid' ? 'success' : item.payment_summary?.payment_status === 'Partially Paid' ? 'warn' : 'danger'"
+                [rounded]="true"
+              ></p-tag>
+            </td>
+            <td><p-tag [value]="item.service_status | uppercase" [severity]="item.service_status === 'active' ? 'success' : 'secondary'"></p-tag></td>
+            <td pFrozenColumn alignFrozen="right">
+              <div style="display: flex; gap: 0.25rem;">
+                <p-button icon="pi pi-wallet" severity="success" [text]="true" [rounded]="true" (onClick)="openRecordPayment(item)"></p-button>
+                <p-button icon="pi pi-refresh" severity="info" [text]="true" [rounded]="true" (onClick)="renewServiceItem(item)"></p-button>
+                <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" (onClick)="openEditProjectService(item)"></p-button>
+                <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" (onClick)="deleteProjectService(item.id)"></p-button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </p-dialog>
+
+  <!-- ADD / EDIT SERVICE FORM MODAL (2-STEP SPLIT WIZARD) -->
+  <p-dialog
+    [header]="editingProjectServiceId ? 'Edit Project Service' : 'Add Service to Project'"
+    [(visible)]="showServiceFormModal"
+    [modal]="true"
+    [style]="{ width: '86rem', maxWidth: '98vw' }"
+    [contentStyle]="{ padding: '0' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div style="display: grid; grid-template-columns: 230px 1fr; min-height: 430px;">
+      <!-- Left Vertical Stepper + Preview -->
+      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <div (click)="serviceModalStep = 1" [style.background]="serviceModalStep === 1 ? '#e5e7eb' : 'transparent'" style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;">
+            <span [style.background]="serviceModalStep === 1 ? '#111827' : '#ffffff'" [style.color]="serviceModalStep === 1 ? '#ffffff' : '#6b7280'" [style.border]="serviceModalStep === 1 ? 'none' : '1px solid #d1d5db'" style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">1</span>
+            <span [style.fontWeight]="serviceModalStep === 1 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Service &amp; Dates</span>
+          </div>
+          <div style="width: 2px; height: 14px; background: #d1d5db; margin-left: 24px;"></div>
+          <div (click)="serviceModalStep = 2" [style.background]="serviceModalStep === 2 ? '#e5e7eb' : 'transparent'" style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;">
+            <span [style.background]="serviceModalStep === 2 ? '#111827' : '#ffffff'" [style.color]="serviceModalStep === 2 ? '#ffffff' : '#6b7280'" [style.border]="serviceModalStep === 2 ? 'none' : '1px solid #d1d5db'" style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">2</span>
+            <span [style.fontWeight]="serviceModalStep === 2 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Cost &amp; Payment Type</span>
+          </div>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.65rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem;">
+          <div style="background: #eff6ff; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
+            <div style="font-size: 0.62rem; font-weight: 600; color: #2563eb;">Total</div>
+            <div style="font-size: 0.72rem; font-weight: 700; color: #1d4ed8;">₹{{ (serviceForm.total_cost || 0) | number:'1.0-0' }}</div>
+          </div>
+          <div style="background: #f0fdf4; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
+            <div style="font-size: 0.62rem; font-weight: 600; color: #16a34a;">Advance</div>
+            <div style="font-size: 0.72rem; font-weight: 700; color: #15803d;">₹{{ previewAdvanceAmount | number:'1.0-0' }}</div>
+          </div>
+          <div style="background: #fef2f2; border-radius: 6px; padding: 0.35rem 0.25rem; text-align: center;">
+            <div style="font-size: 0.62rem; font-weight: 600; color: #dc2626;">Post</div>
+            <div style="font-size: 0.72rem; font-weight: 700; color: #b91c1c;">₹{{ previewPostAmount | number:'1.0-0' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Content Area -->
+      <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; overflow-y: auto;">
+        <div>
+          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">STEP {{ serviceModalStep }} OF 2</div>
+          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
+            {{ serviceModalStep === 1 ? 'Service & Schedule' : 'Cost & Payment Type' }}
+          </h3>
+
+          <!-- STEP 1 -->
+          <div *ngIf="serviceModalStep === 1" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Select Existing Service</label>
+                <p-select [options]="services" [(ngModel)]="serviceForm.service_id" name="sfSvc" optionLabel="name" optionValue="id" placeholder="Custom Service" [showClear]="true" [filter]="true" appendTo="body" (onChange)="onMasterServiceSelect()" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Service Name *</label>
+                <input pInputText [(ngModel)]="serviceForm.service_name" name="sfName" placeholder="e.g. Domain Renewal" required style="width: 100%;" />
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Billing Frequency</label>
+                <p-select [options]="billingFrequencyOptions" [(ngModel)]="serviceForm.billing_frequency" name="sfFreq" optionLabel="label" optionValue="value" appendTo="body" (onChange)="recalculateRenewalDate()" [style]="{ width: '100%' }"></p-select>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Service Status</label>
+                <p-select [options]="serviceStatusOptions" [(ngModel)]="serviceForm.service_status" name="sfStatus" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Start Date *</label>
+                <input pInputText type="date" [(ngModel)]="serviceForm.start_date" name="sfStart" (change)="recalculateRenewalDate()" required style="width: 100%;" />
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-weight: 600; font-size: 0.82rem;">Renewal Date * ({{ calculatedDuration }})</label>
+                <input pInputText type="date" [(ngModel)]="serviceForm.renewal_date" name="sfRenew" required style="width: 100%;" />
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div *ngIf="serviceModalStep === 2" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <label style="font-weight: 600; font-size: 0.82rem;">Total Service Cost (₹) *</label>
+              <p-inputnumber [(ngModel)]="serviceForm.total_cost" name="sfCost" mode="currency" currency="INR" locale="en-IN" [min]="0" [style]="{ width: '100%' }"></p-inputnumber>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+              <label style="font-weight: 600; font-size: 0.82rem;">Payment Type</label>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem;">
+                <div
+                  (click)="serviceForm.payment_type = 'pre_payment'"
+                  [style.borderColor]="serviceForm.payment_type === 'pre_payment' ? '#111827' : '#e5e7eb'"
+                  [style.background]="serviceForm.payment_type === 'pre_payment' ? '#f8fafc' : '#ffffff'"
+                  style="border: 2px solid #e5e7eb; border-radius: 10px; padding: 0.75rem; cursor: pointer;"
+                >
+                  <div style="font-weight: 700; font-size: 0.85rem; color: #111827;">Pre-Payment</div>
+                  <div style="font-size: 0.74rem; color: #64748b;">100% Advance</div>
+                </div>
+                <div
+                  (click)="serviceForm.payment_type = 'hybrid'"
+                  [style.borderColor]="serviceForm.payment_type === 'hybrid' ? '#111827' : '#e5e7eb'"
+                  [style.background]="serviceForm.payment_type === 'hybrid' ? '#f8fafc' : '#ffffff'"
+                  style="border: 2px solid #e5e7eb; border-radius: 10px; padding: 0.75rem; cursor: pointer;"
+                >
+                  <div style="font-weight: 700; font-size: 0.85rem; color: #111827;">Hybrid (50/50)</div>
+                  <div style="font-size: 0.74rem; color: #64748b;">50% Advance + 50% Post</div>
+                </div>
+                <div
+                  (click)="serviceForm.payment_type = 'post_payment'"
+                  [style.borderColor]="serviceForm.payment_type === 'post_payment' ? '#111827' : '#e5e7eb'"
+                  [style.background]="serviceForm.payment_type === 'post_payment' ? '#f8fafc' : '#ffffff'"
+                  style="border: 2px solid #e5e7eb; border-radius: 10px; padding: 0.75rem; cursor: pointer;"
+                >
+                  <div style="font-weight: 700; font-size: 0.85rem; color: #111827;">Post-Payment</div>
+                  <div style="font-size: 0.74rem; color: #64748b;">100% After Completion</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+          <div style="display: flex; align-items: center; gap: 0.35rem;">
+            <span [style.width]="serviceModalStep === 1 ? '18px' : '6px'" [style.background]="serviceModalStep === 1 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+            <span [style.width]="serviceModalStep === 2 ? '18px' : '6px'" [style.background]="serviceModalStep === 2 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <p-button *ngIf="serviceModalStep === 1" label="Cancel" severity="secondary" [text]="true" (onClick)="showServiceFormModal = false"></p-button>
+            <p-button *ngIf="serviceModalStep === 2" label="Back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="serviceModalStep = 1"></p-button>
+            <p-button *ngIf="serviceModalStep === 1" label="Next" icon="pi pi-arrow-right" iconPos="right" (onClick)="serviceModalStep = 2"></p-button>
+            <p-button *ngIf="serviceModalStep === 2" [label]="editingProjectServiceId ? 'Update Service' : 'Save Service'" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting" (onClick)="saveProjectService()"></p-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+
+  <!-- RECORD PAYMENT & HISTORY MODAL -->
+  <p-dialog
+    [header]="'Payments — ' + (selectedServiceForPayment?.service_name || '')"
+    [(visible)]="showRecordPaymentModal"
+    [modal]="true"
+    [style]="{ width: '48rem', maxWidth: '95vw' }"
+    [draggable]="false"
+    [resizable]="false"
+  >
+    <div *ngIf="selectedServiceForPayment" style="display: flex; flex-direction: column; gap: 1rem;">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.75rem;">
+        <div><span style="font-size: 0.72rem; color: #64748b;">Total</span><div style="font-weight: 700; color: #2563eb;">₹{{ selectedServiceForPayment.payment_summary?.total_service_amount | number:'1.2-2' }}</div></div>
+        <div><span style="font-size: 0.72rem; color: #64748b;">Received</span><div style="font-weight: 700; color: #16a34a;">₹{{ selectedServiceForPayment.payment_summary?.total_amount_received | number:'1.2-2' }}</div></div>
+        <div><span style="font-size: 0.72rem; color: #64748b;">Outstanding</span><div style="font-weight: 700; color: #dc2626;">₹{{ selectedServiceForPayment.payment_summary?.outstanding_amount | number:'1.2-2' }}</div></div>
+      </div>
+
+      <form (ngSubmit)="submitServicePayment()" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.85rem;">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="font-size: 0.75rem; font-weight: 600;">Payment Date</label>
+          <input pInputText type="date" [(ngModel)]="paymentForm.payment_date" name="pfDate" required style="width: 100%;" />
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="font-size: 0.75rem; font-weight: 600;">Amount (₹)</label>
+          <p-inputnumber [(ngModel)]="paymentForm.amount" name="pfAmt" mode="currency" currency="INR" locale="en-IN" [min]="0.01" [style]="{ width: '100%' }"></p-inputnumber>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="font-size: 0.75rem; font-weight: 600;">Stage</label>
+          <p-select [options]="paymentStageOptions" [(ngModel)]="paymentForm.payment_stage" name="pfStage" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="font-size: 0.75rem; font-weight: 600;">Method</label>
+          <p-select [options]="servicePaymentMethodOptions" [(ngModel)]="paymentForm.payment_method" name="pfMethod" optionLabel="label" optionValue="value" appendTo="body" [style]="{ width: '100%' }"></p-select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="font-size: 0.75rem; font-weight: 600;">Transaction Ref</label>
+          <input pInputText [(ngModel)]="paymentForm.transaction_reference" name="pfRef" placeholder="UPI / Ref ID" style="width: 100%;" />
+        </div>
+        <div style="display: flex; align-items: flex-end; justify-content: flex-end;">
+          <p-button type="submit" label="Record Payment" icon="pi pi-check" size="small" [disabled]="isSubmitting" [loading]="isSubmitting"></p-button>
+        </div>
+      </form>
+
+      <p-table *ngIf="selectedServiceForPayment.payments?.length" [value]="selectedServiceForPayment.payments" styleClass="p-datatable-sm p-datatable-striped">
+        <ng-template #header>
+          <tr>
+            <th>Date</th>
+            <th>Stage</th>
+            <th>Method</th>
+            <th>Reference</th>
+            <th>Amount</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-pay>
+          <tr>
+            <td>{{ pay.payment_date }}</td>
+            <td><p-tag [value]="pay.payment_stage" severity="info"></p-tag></td>
+            <td>{{ pay.payment_method }}</td>
+            <td>{{ pay.transaction_reference || '-' }}</td>
+            <td style="font-weight: 700; color: #16a34a;">₹{{ pay.amount | number:'1.2-2' }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </p-dialog>
+  <!-- QUICK ADD CLIENT MODAL -->
+  <p-dialog header="Quick Add Client" [(visible)]="showQuickClientModal" [modal]="true" [style]="{ width: '26rem' }" [draggable]="false">
+    <form (ngSubmit)="saveQuickClient()" style="display: flex; flex-direction: column; gap: 0.85rem; padding-top: 0.5rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+        <label style="font-size: 0.82rem; font-weight: 600;">Client Name *</label>
+        <input pInputText [(ngModel)]="quickClient.name" name="qcName" placeholder="e.g. Rahul Sharma" required style="width: 100%;" />
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+        <label style="font-size: 0.82rem; font-weight: 600;">Phone (10 digits)</label>
+        <input pInputText [(ngModel)]="quickClient.phone" (input)="quickClient.phone = quickClient.phone.replace(/[^0-9]/g, '').slice(0, 10)" name="qcPhone" maxlength="10" placeholder="9876543210" style="width: 100%;" />
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+        <label style="font-size: 0.82rem; font-weight: 600;">Email</label>
+        <input pInputText type="email" [(ngModel)]="quickClient.email" name="qcEmail" placeholder="rahul@example.com" style="width: 100%;" />
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showQuickClientModal = false"></p-button>
+        <p-button type="submit" label="Save Client" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting"></p-button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <!-- QUICK ADD SERVICE MODAL -->
+  <p-dialog header="Quick Add Service" [(visible)]="showQuickServiceModal" [modal]="true" [style]="{ width: '24rem' }" [draggable]="false">
+    <form (ngSubmit)="saveQuickService()" style="display: flex; flex-direction: column; gap: 0.85rem; padding-top: 0.5rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+        <label style="font-size: 0.82rem; font-weight: 600;">Service Name *</label>
+        <input pInputText [(ngModel)]="quickService.name" name="qsName" placeholder="e.g. SSL Certificate" required style="width: 100%;" />
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showQuickServiceModal = false"></p-button>
+        <p-button type="submit" label="Save Service" icon="pi pi-check" [disabled]="isSubmitting" [loading]="isSubmitting"></p-button>
+      </div>
+    </form>
   </p-dialog>
 </section>

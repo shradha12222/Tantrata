@@ -20,10 +20,12 @@ class ServiceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'default_price' => 'required|numeric|min:0',
-            'billing_cycle' => 'required|in:one_time,monthly,yearly',
+            'default_price' => 'nullable|numeric|min:0',
+            'billing_cycle' => 'nullable|in:one_time,monthly,yearly',
             'is_active' => 'sometimes|boolean',
         ]);
+        $validated['default_price'] = $validated['default_price'] ?? 0;
+        $validated['billing_cycle'] = $validated['billing_cycle'] ?? 'yearly';
 
         $service = Service::create($validated);
         return response()->json($service, 201);
@@ -39,8 +41,8 @@ class ServiceController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
-            'default_price' => 'sometimes|required|numeric|min:0',
-            'billing_cycle' => 'sometimes|required|in:one_time,monthly,yearly',
+            'default_price' => 'nullable|numeric|min:0',
+            'billing_cycle' => 'nullable|in:one_time,monthly,yearly',
             'is_active' => 'sometimes|boolean',
         ]);
 

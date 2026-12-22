@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\ReminderNotificationMail;
 use App\Models\Billing;
 use App\Models\NotificationLog;
 use App\Models\Project;
@@ -10,6 +11,7 @@ use App\Models\ReminderSetting;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Mail;
 
 class ReminderService
 {
@@ -289,20 +291,52 @@ class ReminderService
 
     public function dispatchLog(Reminder $reminder, string $stage): bool
     {
-        $log = NotificationLog::firstOrCreate(
-            [
-                'reminder_id' => $reminder->id,
-                'notification_type' => 'in_app',
-                'notification_stage' => $stage,
-            ],
-            [
-                'client_id' => $reminder->client_id,
-                'scheduled_at' => now(),
-                'sent_at' => now(),
-                'delivery_status' => 'sent',
-            ]
-        );
+        $created = false;
 
-        return $log->wasRecentlyCreated;
+        if (in_array($reminder->notification_type, ['in_app', 'both'], true)) {
+            $log = NotificationLog::firstOrCreate(
+                [
+                    'reminder_id' => $reminder->id,
+                    'notification_type' => 'in_app',
+                    'notification_stage' => $stage,
+                ],
+                [
+                    'client_id' => $reminder->client_id,
+                    'scheduled_at' => now(),
+                    'sent_at' => now(),
+                    'delivery_status' => 'sent',
+                ]
+            );
+            $created = $log->wasRecentlyCreated;
+        }
+
+        if (in_array($reminder->notification_type, ['email', 'both'], true)) {
+            $emailLog = NotificationLog::firstOrCreate(
+                [
+                    'reminder_id' => $reminder->id,
+                    'notification_type' => 'email',
+                    'notification_stage' => $stage,
+                ],
+                [
+                    'client_id' => $reminder->client_id,
+                    'scheduled_at' => now(),
+                    'delivery_status' => 'pending',
+                ]
+            );
+
+            if ($emailLog->wasRecentlyCreated) {
+                $recipient = env('REMINDER_RECIPIENT_EMAIL', 'tantratasolutions@gmail.com');
+                try {
+                    $reminder->loadMissing('client');
+                    Mail::to($recipient)->send(new ReminderNotificationMail($reminder, $stage));
+                    $emailLog->update(['sent_at' => now(), 'delivery_status' => 'sent']);
+                    $created = true;
+                } catch (\Throwable $e) {
+                    $emailLog->update(['delivery_status' => 'failed', 'error_message' => $e->getMessage()]);
+                }
+            }
+        }
+
+        return $created;
     }
 }

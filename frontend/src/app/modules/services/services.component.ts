@@ -8,6 +8,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { MessageService } from 'primeng/api';
 import { ApiService } from '../../services/api.service';
 
 @Component({
@@ -30,6 +31,7 @@ import { ApiService } from '../../services/api.service';
 export class ServicesComponent implements OnInit {
   private api = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
+  private messageService = inject(MessageService);
 
   services: any[] = [];
   showServiceModal = false;
@@ -87,6 +89,7 @@ export class ServicesComponent implements OnInit {
       next: () => {
         this.isSubmitting = false;
         this.showServiceModal = false;
+        this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingServiceId ? 'Service updated' : 'Service created' });
         this.loadServices();
       },
       error: () => (this.isSubmitting = false),
@@ -95,7 +98,10 @@ export class ServicesComponent implements OnInit {
 
   deleteService(id: number): void {
     this.api.deleteService(id).subscribe({
-      next: () => this.loadServices(),
+      next: () => {
+        this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Service deleted' });
+        this.loadServices();
+      },
     });
   }
 }

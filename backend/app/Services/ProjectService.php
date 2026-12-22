@@ -9,7 +9,7 @@ class ProjectService
 {
     public function list(array $filters = []): Collection
     {
-        $query = Project::with(['client', 'service', 'staff'])->latest();
+        $query = Project::with(['client', 'service', 'staff', 'projectServices'])->latest();
 
         if (!empty($filters['client_id'])) {
             $query->where('client_id', (int) $filters['client_id']);
@@ -30,14 +30,14 @@ class ProjectService
     {
         $project = Project::create($data);
 
-        return $project->load(['client', 'service', 'staff']);
+        return $project->load(['client', 'service', 'staff', 'projectServices']);
     }
 
     public function update(Project $project, array $data): Project
     {
         $project->update($data);
 
-        return $project->load(['client', 'service', 'staff']);
+        return $project->load(['client', 'service', 'staff', 'projectServices']);
     }
 
     public function delete(Project $project): void

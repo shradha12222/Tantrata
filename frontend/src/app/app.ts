@@ -6,6 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { BadgeModule } from 'primeng/badge';
 import { PopoverModule } from 'primeng/popover';
+import { ToastModule } from 'primeng/toast';
 import { MenuItem } from 'primeng/api';
 import { ApiService } from './services/api.service';
 import { DashboardComponent } from './modules/dashboard/dashboard.component';
@@ -27,6 +28,7 @@ import { NotificationsComponent } from './modules/notifications/notifications.co
     MenuModule,
     BadgeModule,
     PopoverModule,
+    ToastModule,
     DashboardComponent,
     ClientsComponent,
     ServicesComponent,
@@ -64,6 +66,7 @@ export class App implements OnInit {
     if (validTabs.includes(hash)) {
       this.activeTab = hash;
     }
+    this.updateSidebarActive();
     this.loadNotifications();
   }
 
@@ -86,5 +89,22 @@ export class App implements OnInit {
   setTab(tab: typeof this.activeTab): void {
     this.activeTab = tab;
     window.location.hash = tab;
+    this.updateSidebarActive();
+  }
+
+  updateSidebarActive(): void {
+    const map: Record<string, typeof this.activeTab> = {
+      Dashboard: 'dashboard',
+      Clients: 'clients',
+      Services: 'services',
+      Projects: 'projects',
+      Staff: 'staff',
+      'Billing & Renewals': 'billings',
+      'Notifications & Reminders': 'notifications',
+    };
+    this.sidebarItems = this.sidebarItems.map((item) => ({
+      ...item,
+      styleClass: map[item.label || ''] === this.activeTab ? 'active-nav' : '',
+    }));
   }
 }
