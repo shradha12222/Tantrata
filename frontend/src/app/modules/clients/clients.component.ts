@@ -34,8 +34,11 @@ export class ClientsComponent implements OnInit {
 
   clients: any[] = [];
   showClientModal = false;
-  isSubmitting = false;
+  editingClientId: number | null = null;
   formError = '';
+  private nameRegex = /^[\p{L}\s.'-]+$/u;
+  private emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  isSubmitting = false;
   showHistoryModal = false;
   historyModalStep = 1;
   selectedClientHistory: any = null;
@@ -90,46 +93,79 @@ export class ClientsComponent implements OnInit {
     return Math.max(0, this.clientTotalQuoted - this.clientTotalPaid);
   }
 
-  openClientModal(): void {
+      openClientModal(): void {
+    this.editingClientId = null;
     this.formError = '';
     this.newClient = { name: '', company_name: '', phone: '', email: '', gst: '', notes: '' };
     this.showClientModal = true;
   }
 
-  addClient(): void {
-    if (this.isSubmitting) return;
+  openEditClient(client: any): void {
+    this.editingClientId = client.id;
     this.formError = '';
-    if (!this.newClient.name.trim()) {
-      this.formError = 'Client name is required.';
+    const rawPhone = (client.phone || '').replace(/^\+91\s*/, '');
+    this.newClient = {
+      name: client.name || '',
+      company_name: client.company_name || '',
+      phone: rawPhone,
+      email: client.email || '',
+      gst: client.gst_number || client.gst || '',
+      notes: client.notes || '',
+    };
+    this.showClientModal = true;
+  }
+
+  saveClient(): void {
+    this.formError = '';
+    const name = (this.newClient.name || '').trim();
+    const email = (this.newClient.email || '').trim();
+
+    if (!name || !this.nameRegex.test(name)) {
+      this.formError = 'Client name can only contain letters and spaces.';
       return;
     }
-    if (this.newClient.phone && !/^[6-9]\d{9}$/.test(this.newClient.phone)) {
-      this.formError = 'Phone number must be a valid 10-digit Indian mobile number.';
-      return;
-    }
-    if (this.newClient.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.newClient.email)) {
+    if (email && !this.emailRegex.test(email)) {
       this.formError = 'Please enter a valid email address.';
       return;
     }
+
+    const payload = {
+      name,
+      company_name: this.newClient.company_name?.trim() || null,
+      phone: this.newClient.phone ? `+91${String(this.newClient.phone).replace(/^\+91\s*/, '')}` : null,
+      email: email || null,
+      gst_number: (this.newClient.gst || '').trim().toUpperCase() || null,
+      notes: this.newClient.notes?.trim() || null,
+    };
+
     this.isSubmitting = true;
-    this.api.createClient({
-      name: this.newClient.name.trim(),
-      company_name: this.newClient.company_name || null,
-      phone: this.newClient.phone ? `+91${this.newClient.phone.replace(/^\+91\s*/, '')}` : null,
-      email: this.newClient.email || null,
-      gst: this.newClient.gst ? this.newClient.gst.toUpperCase() : null,
-      notes: this.newClient.notes || null,
-    }).subscribe({
+    const req$ = this.editingClientId
+      ? this.api.updateClient(this.editingClientId, payload)
+      : this.api.createClient(payload);
+
+    req$.subscribe({
       next: () => {
         this.isSubmitting = false;
         this.showClientModal = false;
-        this.messageService.add({ severity: 'success', summary: 'Saved', detail: 'Client created successfully' });
+        this.editingClientId = null;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Saved',
+          detail: 'Client saved successfully',
+        });
         this.loadClients();
       },
-      error: () => (this.isSubmitting = false),
+      error: (err: any) => {
+        this.isSubmitting = false;
+        this.formError = this.extractApiError(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: this.formError,
+        });
+      },
     });
   }
-
   openClientHistory(id: number): void {
     this.api.getClient(id).subscribe({
       next: (res) => {
@@ -152,12 +188,27 @@ export class ClientsComponent implements OnInit {
     });
   }
 
-  deleteClient(id: number): void {
+    deleteClient(id: number): void {
+    const target = this.clients?.find((c: any) => c.id === id);
+    const label = target?.name ? `"${target.name}"` : 'this client';
+    if (!confirm(`Are you sure you want to delete ${label}?`)) {
+      return;
+    }
     this.api.deleteClient(id).subscribe({
       next: () => {
         this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Client deleted' });
         this.loadClients();
       },
     });
+  }
+  private extractApiError(err: any): string {
+    const errors = err?.error?.errors;
+    if (errors && typeof errors === 'object') {
+      const firstKey = Object.keys(errors)[0];
+      if (firstKey && Array.isArray(errors[firstKey]) && errors[firstKey].length) {
+        return errors[firstKey][0];
+      }
+    }
+    return err?.error?.message || 'Could not save client. Please check the fields.';
   }
 }

@@ -5,42 +5,52 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Billing;
 use App\Models\Client;
-use App\Models\Service;
-use Carbon\Carbon;
-use Illuminate\Http\JsonResponse;
+use App\Models\ProjectServiceItem;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
-    public function index(): JsonResponse
+    public function index()
     {
-        $today = Carbon::today();
-        $next30Days = Carbon::today()->addDays(30);
+        $totalClients = Client::count();
 
-        $pendingAmount = Billing::whereIn('status', ['pending', 'overdue'])->sum('amount');
-        $pendingCount = Billing::where('status', 'pending')->count();
-        $overdueCount = Billing::where('status', 'overdue')->count();
+        $activeServices = Schema::hasTable('project_services')
+            ? ProjectServiceItem::count()
+            : 0;
 
-        $upcomingRenewals = Billing::with(['client', 'service'])
-            ->whereNotNull('renewal_date')
-            ->whereBetween('renewal_date', [$today, $next30Days])
-            ->orderBy('renewal_date')
-            ->get();
+        $pendingAmount = 0;
+        $overdueBills = 0;
+        $pendingBillsCount = 0;
 
-        $upcomingBillings = Billing::with(['client', 'service'])
-            ->whereIn('status', ['pending', 'overdue'])
-            ->orderBy('billing_date')
-            ->limit(10)
-            ->get();
+        if (Schema::hasTable('billings')) {
+            $pendingQuery = Billing::query()->whereIn('status', ['pending', 'partial', 'overdue']);
+            $pendingAmount = (float) $pendingQuery->sum('balance_due');
+            $pendingBillsCount = (int) $pendingQuery->count();
+
+            $overdueBills = (int) Billing::query()
+                ->where('status', 'overdue')
+                ->orWhere(function ($q) {
+                    $q->whereIn('status', ['pending', 'partial'])
+                      ->whereNotNull('due_date')
+                      ->whereDate('due_date', '<', now()->toDateString());
+                })
+                ->count();
+        }
+
+        $upcomingRenewals = Schema::hasTable('project_services') && Schema::hasColumn('project_services', 'renewal_date')
+            ? ProjectServiceItem::whereBetween('renewal_date', [now()->toDateString(), now()->addDays(30)->toDateString()])
+                ->orderBy('renewal_date')
+                ->get()
+            : collect();
 
         return response()->json([
-            'total_clients' => Client::count(),
-            'total_services' => Service::count(),
-            'pending_amount' => (float) $pendingAmount,
-            'pending_count' => $pendingCount,
-            'overdue_count' => $overdueCount,
-            'upcoming_renewals_count' => $upcomingRenewals->count(),
+            'pending_amount' => $pendingAmount,
+            'pending_bills_count' => $pendingBillsCount,
+            'renewals_count' => $upcomingRenewals->count(),
+            'total_clients' => $totalClients,
+            'active_services_count' => $activeServices,
+            'overdue_bills_count' => $overdueBills,
             'upcoming_renewals' => $upcomingRenewals,
-            'upcoming_billings' => $upcomingBillings,
         ]);
     }
 }

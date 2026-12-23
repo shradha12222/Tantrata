@@ -8,8 +8,7 @@
 
     <p-menu [model]="sidebarItems" [style]="{ width: '100%', border: 'none', background: 'transparent' }"></p-menu>
 
-    <div class="sidebar-footer"
-      style="margin-top: auto; display: flex; justify-content: center; padding-top: 0.75rem; border-top: 1px solid #e5e7eb;">
+    <div class="sidebar-footer">
       <p-button [icon]="sidebarCollapsed ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'" [text]="true"
         [rounded]="true" severity="secondary" (onClick)="sidebarCollapsed = !sidebarCollapsed"></p-button>
     </div>

@@ -55,6 +55,7 @@
           <td>
             <div style="display: flex; gap: 0.25rem;">
               <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true" (onClick)="openClientHistory(c.id)"></p-button>
+              <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" (onClick)="openEditClient(c)"></p-button>
               <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" (onClick)="deleteClient(c.id)"></p-button>
             </div>
           </td>
@@ -65,15 +66,15 @@
 
   <!-- ADD CLIENT MODAL -->
   <p-dialog
-    header="Add Client"
+    [header]="editingClientId ? 'Edit Client' : 'Add Client'"
     [(visible)]="showClientModal"
     [modal]="true"
     [style]="{ width: '36rem' }"
     [draggable]="false"
     [resizable]="false"
   >
-    <form (ngSubmit)="addClient()" style="display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem;">
-      <div *ngIf="formError" style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 0.6rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600;">
+    <form (ngSubmit)="saveClient()" style="display: flex; flex-direction: column; gap: 1rem; padding-top: 0.5rem;">
+      <div *ngIf="formError" class="form-error-banner">
         {{ formError }}
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -88,7 +89,7 @@
         <div style="display: flex; flex-direction: column; gap: 0.35rem;">
           <label for="cPhone" style="font-weight: 600; font-size: 0.875rem;">Phone (India +91)</label>
           <div style="display: flex; align-items: center; gap: 0.4rem;">
-            <span style="padding: 0.5rem 0.65rem; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; font-weight: 600; font-size: 0.875rem; color: #374151;">+91</span>
+            <span class="phone-prefix">+91</span>
             <input
               pInputText
               id="cPhone"
@@ -134,49 +135,49 @@
     [draggable]="false"
     [resizable]="false"
   >
-    <div *ngIf="selectedClientHistory" style="display: grid; grid-template-columns: 240px 1fr; min-height: 440px;">
+    <div *ngIf="selectedClientHistory" class="wizard-shell" style="grid-template-columns: 240px 1fr; min-height: 440px;">
       <!-- Left Vertical Stepper + Client Preview -->
-      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="wizard-aside">
         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
-          <div (click)="historyModalStep = 1" [style.background]="historyModalStep === 1 ? '#e5e7eb' : 'transparent'" class="step-item">
-            <span [style.background]="historyModalStep === 1 ? '#111827' : '#ffffff'" [style.color]="historyModalStep === 1 ? '#ffffff' : '#6b7280'" [style.border]="historyModalStep === 1 ? 'none' : '1px solid #d1d5db'" class="step-num">1</span>
-            <span [style.fontWeight]="historyModalStep === 1 ? '700' : '500'" class="step-label">Profile &amp; 360°</span>
+          <div (click)="historyModalStep = 1" class="step-item" [class.active]="historyModalStep === 1">
+            <span class="step-num">1</span>
+            <span class="step-label">Profile &amp; 360°</span>
           </div>
           <div class="step-line"></div>
-          <div (click)="historyModalStep = 2" [style.background]="historyModalStep === 2 ? '#e5e7eb' : 'transparent'" class="step-item">
-            <span [style.background]="historyModalStep === 2 ? '#111827' : '#ffffff'" [style.color]="historyModalStep === 2 ? '#ffffff' : '#6b7280'" [style.border]="historyModalStep === 2 ? 'none' : '1px solid #d1d5db'" class="step-num">2</span>
-            <span [style.fontWeight]="historyModalStep === 2 ? '700' : '500'" class="step-label">Projects</span>
+          <div (click)="historyModalStep = 2" class="step-item" [class.active]="historyModalStep === 2">
+            <span class="step-num">2</span>
+            <span class="step-label">Projects</span>
           </div>
           <div class="step-line"></div>
-          <div (click)="historyModalStep = 3" [style.background]="historyModalStep === 3 ? '#e5e7eb' : 'transparent'" class="step-item">
-            <span [style.background]="historyModalStep === 3 ? '#111827' : '#ffffff'" [style.color]="historyModalStep === 3 ? '#ffffff' : '#6b7280'" [style.border]="historyModalStep === 3 ? 'none' : '1px solid #d1d5db'" class="step-num">3</span>
-            <span [style.fontWeight]="historyModalStep === 3 ? '700' : '500'" class="step-label">Billing &amp; History</span>
+          <div (click)="historyModalStep = 3" class="step-item" [class.active]="historyModalStep === 3">
+            <span class="step-num">3</span>
+            <span class="step-label">Billing &amp; History</span>
           </div>
         </div>
 
         <div class="preview-card">
           <div class="preview-eyebrow">CLIENT 360°</div>
-          <div style="font-size: 0.92rem; font-weight: 700; color: #111827;">{{ selectedClientHistory.name }}</div>
-          <div style="font-size: 0.76rem; color: #6b7280;">{{ selectedClientHistory.company_name || 'Individual' }}</div>
-          <div style="font-size: 0.76rem; color: #6b7280;">{{ selectedClientHistory.phone || 'No phone' }}</div>
-          <div *ngIf="selectedClientHistory.gst" style="font-size: 0.75rem; color: #374151;">GST: {{ selectedClientHistory.gst }}</div>
+          <div style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary);">{{ selectedClientHistory.name }}</div>
+          <div style="font-size: 0.76rem; color: var(--text-muted);">{{ selectedClientHistory.company_name || 'Individual' }}</div>
+          <div style="font-size: 0.76rem; color: var(--text-muted);">{{ selectedClientHistory.phone || 'No phone' }}</div>
+          <div *ngIf="selectedClientHistory.gst" style="font-size: 0.75rem; color: var(--text-secondary);">GST: {{ selectedClientHistory.gst }}</div>
         </div>
       </div>
 
       <!-- Right Content Area -->
       <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
         <div>
-          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">
+          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.25rem;">
             STEP {{ historyModalStep }} OF 3
           </div>
-          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
+          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
             {{ historyModalStep === 1 ? 'Profile & 360° Summary' : historyModalStep === 2 ? 'Projects' : 'Billing & Payment History' }}
           </h3>
 
           <!-- STEP 1: PROFILE & 360 SUMMARY -->
           <div *ngIf="historyModalStep === 1" style="display: flex; flex-direction: column; gap: 1rem;">
             <div class="kpi-row">
-              <div class="kpi-box blue">
+              <div class="kpi-box primary">
                 <span class="kpi-label">Total Quoted</span>
                 <span class="kpi-val">₹{{ clientTotalQuoted | number:'1.2-2' }}</span>
               </div>
@@ -213,7 +214,7 @@
                 </tr>
               </ng-template>
               <ng-template #body let-p>
-                <tr (click)="selectedClientProject = p" style="cursor: pointer;" [style.background]="selectedClientProject?.id === p.id ? '#f1f5f9' : ''">
+                <tr (click)="selectedClientProject = p" style="cursor: pointer;" [class.project-row-selected]="selectedClientProject?.id === p.id">
                   <td style="font-weight: 600;">{{ p.project_name || ('Project #' + p.id) }}</td>
                   <td>{{ p.service?.name || 'Service' }}</td>
                   <td>{{ p.staff?.name || '-' }}</td>
@@ -229,8 +230,8 @@
               <div class="info-item"><span class="info-k">Service</span><span class="info-v">{{ selectedClientProject.service?.name || '-' }}</span></div>
               <div class="info-item"><span class="info-k">Assigned To</span><span class="info-v">{{ selectedClientProject.staff?.name || '-' }}</span></div>
               <div class="info-item"><span class="info-k">Payment Plan</span><span class="info-v">{{ selectedClientProject.payment_plan }}</span></div>
-              <div class="info-item"><span class="info-k">Total Quoted</span><span class="info-v" style="color: #2563eb;">₹{{ selectedClientProject.total_price_quoted || 0 }}</span></div>
-              <div class="info-item"><span class="info-k">Amount / Price</span><span class="info-v" style="color: #16a34a;">₹{{ selectedClientProject.price || 0 }}</span></div>
+              <div class="info-item"><span class="info-k">Total Quoted</span><span class="info-v text-primary-ink">₹{{ selectedClientProject.total_price_quoted || 0 }}</span></div>
+              <div class="info-item"><span class="info-k">Amount / Price</span><span class="info-v text-success-ink">₹{{ selectedClientProject.price || 0 }}</span></div>
               <div class="info-item"><span class="info-k">Payment Type</span><span class="info-v">{{ selectedClientProject.payment_type || '-' }}</span></div>
               <div class="info-item"><span class="info-k">Payment Mode</span><span class="info-v">{{ selectedClientProject.payment_mode || '-' }}</span></div>
             </div>
@@ -272,11 +273,11 @@
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid var(--border-color);">
           <div style="display: flex; align-items: center; gap: 0.35rem;">
-            <span [style.width]="historyModalStep === 1 ? '18px' : '6px'" [style.background]="historyModalStep === 1 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
-            <span [style.width]="historyModalStep === 2 ? '18px' : '6px'" [style.background]="historyModalStep === 2 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
-            <span [style.width]="historyModalStep === 3 ? '18px' : '6px'" [style.background]="historyModalStep === 3 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+            <span class="wizard-dot" [class.active]="historyModalStep === 1"></span>
+            <span class="wizard-dot" [class.active]="historyModalStep === 2"></span>
+            <span class="wizard-dot" [class.active]="historyModalStep === 3"></span>
           </div>
           <div style="display: flex; gap: 0.5rem;">
             <p-button *ngIf="historyModalStep > 1" label="Back" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="historyModalStep = historyModalStep - 1"></p-button>

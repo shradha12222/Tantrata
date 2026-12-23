@@ -27,6 +27,10 @@ export class ApiService {
     return this.http.delete(`${this.baseUrl}/clients/${id}`);
   }
 
+  updateClient(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/clients/${id}`, data);
+  }
+
   getServices(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/services`);
   }

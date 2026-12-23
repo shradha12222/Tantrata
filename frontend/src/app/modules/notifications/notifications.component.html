@@ -199,45 +199,27 @@
     [draggable]="false"
     [resizable]="false"
   >
-    <div style="display: grid; grid-template-columns: 230px 1fr; min-height: 430px;">
+    <div class="wizard-shell" style="grid-template-columns: 230px 1fr;">
       <!-- Left Vertical Stepper + Preview -->
-      <div style="background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 1.25rem 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="wizard-aside">
         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
-          <div
-            (click)="reminderModalStep = 1"
-            [style.background]="reminderModalStep === 1 ? '#e5e7eb' : 'transparent'"
-            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
-          >
-            <span
-              [style.background]="reminderModalStep === 1 ? '#111827' : '#ffffff'"
-              [style.color]="reminderModalStep === 1 ? '#ffffff' : '#6b7280'"
-              [style.border]="reminderModalStep === 1 ? 'none' : '1px solid #d1d5db'"
-              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
-            >1</span>
-            <span [style.fontWeight]="reminderModalStep === 1 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Details &amp; Link</span>
+          <div (click)="reminderModalStep = 1" class="wizard-step-item" [class.active]="reminderModalStep === 1">
+            <span class="wizard-step-num">1</span>
+            <span class="wizard-step-label">Details &amp; Link</span>
           </div>
 
-          <div style="width: 2px; height: 14px; background: #d1d5db; margin-left: 24px;"></div>
+          <div class="wizard-step-line"></div>
 
-          <div
-            (click)="reminderModalStep = 2"
-            [style.background]="reminderModalStep === 2 ? '#e5e7eb' : 'transparent'"
-            style="display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer;"
-          >
-            <span
-              [style.background]="reminderModalStep === 2 ? '#111827' : '#ffffff'"
-              [style.color]="reminderModalStep === 2 ? '#ffffff' : '#6b7280'"
-              [style.border]="reminderModalStep === 2 ? 'none' : '1px solid #d1d5db'"
-              style="width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;"
-            >2</span>
-            <span [style.fontWeight]="reminderModalStep === 2 ? '700' : '500'" style="font-size: 0.85rem; color: #111827;">Schedule &amp; Priority</span>
+          <div (click)="reminderModalStep = 2" class="wizard-step-item" [class.active]="reminderModalStep === 2">
+            <span class="wizard-step-num">2</span>
+            <span class="wizard-step-label">Schedule &amp; Priority</span>
           </div>
         </div>
 
-        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem;">
-          <div style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; color: #6b7280;">REMINDER PREVIEW</div>
-          <div style="font-size: 0.85rem; font-weight: 700; color: #111827;">{{ newReminder.title || 'Untitled Reminder' }}</div>
-          <div style="font-size: 0.75rem; color: #6b7280;">Due: {{ newReminder.due_date }}</div>
+        <div class="preview-card">
+          <div class="preview-eyebrow">REMINDER PREVIEW</div>
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">{{ newReminder.title || 'Untitled Reminder' }}</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted);">Due: {{ newReminder.due_date }}</div>
           <div>
             <p-tag [value]="newReminder.priority | uppercase" [severity]="newReminder.priority === 'high' ? 'danger' : 'info'"></p-tag>
           </div>
@@ -247,10 +229,10 @@
       <!-- Right Content Area -->
       <div style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
         <div>
-          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: #111827; margin-bottom: 0.25rem;">
+          <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.25rem;">
             STEP {{ reminderModalStep }} OF 2
           </div>
-          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: #111827; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.75rem;">
+          <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
             {{ reminderModalStep === 1 ? 'Details & Link' : 'Schedule & Priority' }}
           </h3>
 
@@ -319,10 +301,10 @@
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid var(--border-color);">
           <div style="display: flex; align-items: center; gap: 0.35rem;">
-            <span [style.width]="reminderModalStep === 1 ? '18px' : '6px'" [style.background]="reminderModalStep === 1 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
-            <span [style.width]="reminderModalStep === 2 ? '18px' : '6px'" [style.background]="reminderModalStep === 2 ? '#111827' : '#d1d5db'" style="height: 6px; border-radius: 999px;"></span>
+            <span class="wizard-dot" [class.active]="reminderModalStep === 1"></span>
+            <span class="wizard-dot" [class.active]="reminderModalStep === 2"></span>
           </div>
           <div style="display: flex; gap: 0.5rem;">
             <p-button *ngIf="reminderModalStep === 1" label="Cancel" severity="secondary" [text]="true" (onClick)="showReminderModal = false"></p-button>

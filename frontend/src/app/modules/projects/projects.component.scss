@@ -1,1 +1,159 @@
-/* Projects module styles */
+﻿.proj-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.proj-stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 1.15rem 1.35rem;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.proj-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.proj-stat-card.primary { border-left: 3px solid var(--color-primary); }
+.proj-stat-card.success { border-left: 3px solid var(--color-success); }
+.proj-stat-card.danger { border-left: 3px solid var(--color-danger); }
+
+.proj-stat-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.proj-stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-top: 0.25rem;
+  color: var(--text-primary);
+}
+
+.proj-stat-card.success .proj-stat-value { color: var(--color-success-text); }
+.proj-stat-card.danger .proj-stat-value { color: var(--color-danger); }
+
+.proj-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.proj-stat-card.success .proj-stat-icon {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.proj-stat-card.danger .proj-stat-icon {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.metric-chip {
+  border-radius: var(--radius-md);
+  padding: 0.35rem 0.75rem;
+  text-align: center;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+}
+
+.metric-chip.primary {
+  background: var(--bg-active);
+  border-color: var(--border-color);
+}
+
+.metric-chip.success {
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+}
+
+.metric-chip.danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.proj-form-strip {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.6fr 1fr;
+  gap: 0.75rem;
+  align-items: end;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.85rem;
+}
+
+.proj-field-label {
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.proj-quick-add {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-active);
+  border: 1px solid var(--border-color);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.proj-quick-add:hover {
+  background: var(--border-color);
+}
+
+.payment-type-card {
+  border: 2px solid var(--border-color);
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.payment-type-card:hover {
+  border-color: var(--border-strong);
+}
+
+.payment-type-card.selected {
+  border-color: var(--color-primary);
+  background: var(--bg-active);
+}
+
+.preview-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .proj-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .proj-form-strip {
+    grid-template-columns: 1fr;
+  }
+}
+

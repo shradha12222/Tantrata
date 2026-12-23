@@ -97,6 +97,15 @@ export class ServicesComponent implements OnInit {
   }
 
   deleteService(id: number): void {
+    const target = this.services?.find((s: any) => s.id === id);
+    const label = target?.name ? `"${target.name}"` : 'this service';
+    if (!confirm(`Are you sure you want to delete ${label}?`)) {
+      return;
+    }
+    this.confirmDeleteService(id);
+  }
+
+  private confirmDeleteService(id: number): void {
     this.api.deleteService(id).subscribe({
       next: () => {
         this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Service deleted' });
