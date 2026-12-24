@@ -47,7 +47,11 @@ class Project extends Model
 
     public function staff(): BelongsTo
     {
+<<<<<<< HEAD
         return $this->belongsTo(User::class, 'staff_id');
+=======
+        return $this->belongsTo(User::class);
+>>>>>>> df01e80 (Sync Project model, resource, and clients template after merge)
     }
 
     public function projectServices(): HasMany
