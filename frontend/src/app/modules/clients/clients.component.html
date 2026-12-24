@@ -1,15 +1,15 @@
-﻿<section class="clients-wrap">
+<section class="clients-wrap">
   <div class="card">
     <div class="card-header">
       <div>
-        <h3>Clients 360Â°</h3>
+        <h3>Clients 360&deg;</h3>
         <p class="card-sub">Search any client by name, company, phone, email, or GST</p>
       </div>
       <div class="header-actions">
         <input
           pInputText
           [(ngModel)]="localSearch"
-          placeholder="Search 360Â° (name, phone, GST)..."
+          placeholder="Search 360&deg; (name, phone, GST)..."
           class="search-360"
         />
         <p-button label="Add Client" icon="pi pi-plus" (onClick)="openClientModal()"></p-button>
@@ -54,7 +54,7 @@
           </td>
           <td>
             <div style="display: flex; gap: 0.25rem;">
-              <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true" title="360? Overview" (onClick)="openClientHistory(c.id)"></p-button>
+              <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true" title="360&deg; Overview" (onClick)="openClientHistory(c.id)"></p-button>
               <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" title="Edit Client" (onClick)="openEditClient(c)"></p-button>
               <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" title="Delete Client" (onClick)="deleteClient(c.id)"></p-button>
             </div>
@@ -125,13 +125,9 @@
     </form>
   </p-dialog>
 
-  <!-- CLIENT 360Â° OVERVIEW MODAL (3-STEP SPLIT WIZARD) -->
+  <!-- CLIENT 360&deg; OVERVIEW MODAL (3-STEP SPLIT WIZARD) -->
   <p-dialog
-<<<<<<< HEAD
-    [header]="(selectedClientHistory?.name || 'Client') + ' – 360° Overview'"
-=======
-    [header]="(selectedClientHistory?.name || 'Client') + ' â€” 360Â° Overview'"
->>>>>>> df01e80 (Sync Project model, resource, and clients template after merge)
+    [header]="(selectedClientHistory?.name || 'Client') + ' &ndash; 360° Overview'"
     [(visible)]="showHistoryModal"
     [modal]="true"
     [style]="{ width: '60rem', maxWidth: '95vw' }"
@@ -145,7 +141,7 @@
         <div style="display: flex; flex-direction: column; gap: 0.25rem;">
           <div (click)="historyModalStep = 1" class="step-item" [class.active]="historyModalStep === 1">
             <span class="step-num">1</span>
-            <span class="step-label">Profile &amp; 360Â°</span>
+            <span class="step-label">Profile &amp; 360&deg;</span>
           </div>
           <div class="step-line"></div>
           <div (click)="historyModalStep = 2" class="step-item" [class.active]="historyModalStep === 2">
@@ -160,7 +156,7 @@
         </div>
 
         <div class="preview-card">
-          <div class="preview-eyebrow">CLIENT 360Â°</div>
+          <div class="preview-eyebrow">CLIENT 360&deg;</div>
           <div style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary);">{{ selectedClientHistory.name }}</div>
           <div style="font-size: 0.76rem; color: var(--text-muted);">{{ selectedClientHistory.company_name || 'Individual' }}</div>
           <div style="font-size: 0.76rem; color: var(--text-muted);">{{ selectedClientHistory.phone || 'No phone' }}</div>
@@ -175,7 +171,7 @@
             STEP {{ historyModalStep }} OF 3
           </div>
           <h3 style="margin: 0 0 1.25rem 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-            {{ historyModalStep === 1 ? 'Profile & 360Â° Summary' : historyModalStep === 2 ? 'Projects' : 'Billing & Payment History' }}
+            {{ historyModalStep === 1 ? 'Profile & 360&deg; Summary' : historyModalStep === 2 ? 'Projects' : 'Billing & Payment History' }}
           </h3>
 
           <!-- STEP 1: PROFILE & 360 SUMMARY -->
@@ -183,15 +179,15 @@
             <div class="kpi-row">
               <div class="kpi-box primary">
                 <span class="kpi-label">Total Quoted</span>
-                <span class="kpi-val">â‚¹{{ clientTotalQuoted | number:'1.2-2' }}</span>
+                <span class="kpi-val">&#8377;{{ clientTotalQuoted | number:'1.2-2' }}</span>
               </div>
               <div class="kpi-box green">
                 <span class="kpi-label">Total Paid</span>
-                <span class="kpi-val">â‚¹{{ clientTotalPaid | number:'1.2-2' }}</span>
+                <span class="kpi-val">&#8377;{{ clientTotalPaid | number:'1.2-2' }}</span>
               </div>
               <div class="kpi-box red">
                 <span class="kpi-label">Pending / Due</span>
-                <span class="kpi-val">â‚¹{{ clientTotalDue | number:'1.2-2' }}</span>
+                <span class="kpi-val">&#8377;{{ clientTotalDue | number:'1.2-2' }}</span>
               </div>
             </div>
 
@@ -228,7 +224,7 @@
               </div>
               <button *ngIf="projectMode !== 'list'" type="button" (click)="backToProjectList()"
                 style="padding: 0.45rem 0.9rem; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-weight: 600; cursor: pointer; font-size: 0.85rem;">
-                â† Back to Projects
+                &larr; Back to Projects
               </button>
             </div>
 
@@ -251,7 +247,6 @@
                         [style.background]="expandedProjectId === p.id ? '#f1f5f9' : 'transparent'">
                       <td style="font-weight: 600;">{{ p.project_name || ('Project #' + p.id) }}</td>
                       <td>{{ p.service?.name || 'Service' }}</td>
-<<<<<<< HEAD
                       <td style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;">
                         {{ p.start_date ? (p.start_date | slice:0:10) : '-' }}
                       </td>
@@ -301,25 +296,6 @@
                             <div style="font-size: 0.88rem; color: #334155; line-height: 1.45; white-space: pre-wrap;">{{ p.project_notes || 'No notes added.' }}</div>
                           </div>
                         </div>
-=======
-                      <td style="font-size: 0.8rem; color: var(--text-muted);">
-                        {{ p.start_date ? (p.start_date | slice:0:10) : '-' }} â‚¹{{ p.end_date ? (p.end_date | slice:0:10) : '-' }}
-                      </td>
-                      <td style="font-weight: 600;">â‚¹{{ p.total_price_quoted || p.price }}</td>
-                      <td style="text-align: right; white-space: nowrap;">
-                        <button type="button" (click)="openViewProject(p)"
-                          style="padding: 0.3rem 0.55rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 0.78rem;">
-                          View
-                        </button>
-                                                <button type="button" (click)="openBlankBillingEdit(p)"
-                          style="padding: 0.3rem 0.55rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid #111827; background: #111827; color: #fff; cursor: pointer; font-size: 0.78rem;">
-                          Edit
-                        </button>
-                        <button type="button" (click)="deleteClientProject(p)"
-                          style="padding: 0.3rem 0.55rem; border-radius: 6px; border: 1px solid #dc2626; background: #fef2f2; color: #dc2626; cursor: pointer; font-size: 0.78rem; font-weight: 600;">
-                          Delete
-                        </button>
->>>>>>> df01e80 (Sync Project model, resource, and clients template after merge)
                       </td>
                     </tr>
                   </ng-template>
@@ -338,29 +314,6 @@
                   Edit Project
                 </button>
               </div>
-<<<<<<< HEAD
-              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem;">
-                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
-                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Service</div>
-                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.service?.name || '-' }}</div>
-                </div>
-                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
-                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Assigned To</div>
-                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.staff?.name || '-' }}</div>
-                </div>
-                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
-                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Start Date</div>
-                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.start_date ? (selectedClientProject.start_date | slice:0:10) : '-' }}</div>
-                </div>
-                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
-                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">End Date</div>
-                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.end_date ? (selectedClientProject.end_date | slice:0:10) : '-' }}</div>
-                </div>
-              </div>
-              <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
-                <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Notes</div>
-                <div style="font-size: 0.9rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">{{ selectedClientProject.project_notes || 'No notes added.' }}</div>
-=======
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem;">
                 <div class="info-item"><span class="info-k">Service</span><span class="info-v">{{ selectedClientProject.service?.name || '-' }}</span></div>
                 <div class="info-item"><span class="info-k">Assigned To</span><span class="info-v">{{ selectedClientProject.staff?.name || '-' }}</span></div>
@@ -375,7 +328,6 @@
                 <div class="info-item"><span class="info-k">Price / Amount</span><span class="info-v">â‚¹{{ selectedClientProject.price || 0 }}</span></div>
                 <div class="info-item"><span class="info-k">Payment Mode</span><span class="info-v">{{ selectedClientProject.payment_mode || '-' }}</span></div>
                 <div class="info-item" style="grid-column: 1 / -1;"><span class="info-k">Notes</span><span class="info-v">{{ selectedClientProject.project_notes || 'No notes' }}</span></div>
->>>>>>> df01e80 (Sync Project model, resource, and clients template after merge)
               </div>
             </div>
 
@@ -418,7 +370,9 @@
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; margin-top: 0.25rem;">
                 <button type="button" (click)="backToProjectList()"
-                  style="padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer;">Cancel</button>
+                  style="padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer;">
+                &larr; Back to Projects
+              </button>
                 <button type="button" (click)="saveClientProject()" [disabled]="isSavingProject"
                   style="padding: 0.5rem 1.2rem; border-radius: 8px; border: none; background: #111827; color: #fff; font-weight: 600; cursor: pointer;">
                   {{ isSavingProject ? 'Saving...' : (editingProjectId ? 'Update Project' : 'Save Project') }}
@@ -458,7 +412,7 @@
     <div style="grid-column:span 2;font-size:0.85rem;color:#64748b;margin-bottom:0.25rem;">
       Project: <strong>{{ editingBillingProject.project_name || 'Project' }}</strong>
     </div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Total Quoted (â‚¹)</label><input type="number" [(ngModel)]="billingEditForm.total_price_quoted" placeholder="Enter quoted amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
+    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Total Quoted (&#8377;)</label><input type="number" [(ngModel)]="billingEditForm.total_price_quoted" placeholder="Enter quoted amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Payment Plan</label><select [(ngModel)]="billingEditForm.payment_plan" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;"><option value="">Select plan</option><option value="one_time">One Time</option><option value="hybrid">Hybrid</option><option value="installment">Installment</option><option value="monthly">Monthly</option></select></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Payment Type</label><input type="text" [(ngModel)]="billingEditForm.payment_type" placeholder="e.g. Advance / Full" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Payment Method / Mode</label><select [(ngModel)]="billingEditForm.payment_mode" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;"><option value="">Select mode</option><option value="UPI">UPI</option><option value="Bank Transfer">Bank Transfer</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Online">Online</option></select></div>
@@ -469,7 +423,7 @@
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Hosting Provider</label><input type="text" [(ngModel)]="billingEditForm.hosting_provider" placeholder="e.g. AWS / Hostinger" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Hosting Expiry / Renewal</label><input type="date" [(ngModel)]="billingEditForm.hosting_expiry" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div style="grid-column:span 2;border-top:1px solid #e2e8f0;padding-top:0.75rem;font-weight:700;font-size:0.85rem;">Add New Payment / Installment Entry (Optional)</div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Amount (â‚¹)</label><input type="number" [(ngModel)]="billingEditForm.amount" placeholder="Enter amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
+    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Amount (&#8377;)</label><input type="number" [(ngModel)]="billingEditForm.amount" placeholder="Enter amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Status</label><select [(ngModel)]="billingEditForm.status" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;"><option value="pending">Pending</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Bill / Due Date</label><input type="date" [(ngModel)]="billingEditForm.billing_date" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Renewal Date</label><input type="date" [(ngModel)]="billingEditForm.renewal_date" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
@@ -503,15 +457,15 @@
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem;">
                     <div style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: #f8fafc;">
                       <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase;">Total Quoted</div>
-                      <div style="font-weight: 700; font-size: 1rem;">â‚¹{{ getProjectQuoted(selectedProjectDetail) | number:'1.2-2' }}</div>
+                      <div style="font-weight: 700; font-size: 1rem;">&#8377;{{ getProjectQuoted(selectedProjectDetail) | number:'1.2-2' }}</div>
                     </div>
                     <div style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: #f0fdf4;">
                       <div style="font-size: 0.7rem; color: #166534; text-transform: uppercase;">Total Paid</div>
-                      <div style="font-weight: 700; font-size: 1rem; color: #16a34a;">â‚¹{{ getProjectPaid(selectedProjectDetail) | number:'1.2-2' }}</div>
+                      <div style="font-weight: 700; font-size: 1rem; color: #16a34a;">&#8377;{{ getProjectPaid(selectedProjectDetail) | number:'1.2-2' }}</div>
                     </div>
                     <div style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: #fef2f2;">
                       <div style="font-size: 0.7rem; color: #991b1b; text-transform: uppercase;">Pending / Due</div>
-                      <div style="font-weight: 700; font-size: 1rem; color: #dc2626;">â‚¹{{ getProjectPending(selectedProjectDetail) | number:'1.2-2' }}</div>
+                      <div style="font-weight: 700; font-size: 1rem; color: #dc2626;">&#8377;{{ getProjectPending(selectedProjectDetail) | number:'1.2-2' }}</div>
                     </div>
                     <div style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: #f8fafc;">
                       <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase;">Payment Plan</div>
@@ -604,7 +558,7 @@
     <div style="grid-column:span 2;font-size:0.85rem;color:#64748b;">
       Project: <strong>{{ editingPaymentEntry.project?.project_name || 'Project' }}</strong>
     </div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Amount (â‚¹)</label><input type="number" [(ngModel)]="paymentEntryForm.amount" placeholder="Enter amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
+    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Amount (&#8377;)</label><input type="number" [(ngModel)]="paymentEntryForm.amount" placeholder="Enter amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Status</label><select [(ngModel)]="paymentEntryForm.status" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;"><option value="pending">Pending</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Bill / Due Date</label><input type="date" [(ngModel)]="paymentEntryForm.billing_date" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
     <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Renewal Date</label><input type="date" [(ngModel)]="paymentEntryForm.renewal_date" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
