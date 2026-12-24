@@ -175,3 +175,5 @@
 .project-row-selected {
   background: var(--bg-active) !important;
 }
+
+@media (max-width: 768px) { .wizard-shell { grid-template-columns: 1fr !important; } .wizard-aside { border-right: none !important; border-bottom: 1px solid var(--border-color); } }

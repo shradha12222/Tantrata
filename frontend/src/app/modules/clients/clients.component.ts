@@ -43,6 +43,13 @@ export class ClientsComponent implements OnInit {
   historyModalStep = 1;
   selectedClientHistory: any = null;
   selectedClientProject: any = null;
+  projectMode: 'list' | 'view' | 'form' = 'list';
+  editingProjectId: number | null = null;
+  servicesList: any[] = [];
+  staffList: any[] = [];
+  projectFormError = '';
+  isSavingProject = false;
+  projectForm: any = { project_name: '', service_id: null, staff_id: null, payment_plan: 'one_time', price: 0, total_price_quoted: 0, payment_type: 'Advance', payment_mode: 'UPI', start_date: '', end_date: '', domain_name: '', domain_expiry: '', hosting_provider: '', hosting_expiry: '', project_notes: '' };
 
   newClient = {
     name: '',
@@ -125,7 +132,7 @@ export class ClientsComponent implements OnInit {
       return;
     }
     if (email && !this.emailRegex.test(email)) {
-      this.formError = 'Please enter a valid email address.';
+      this.formError = 'Please enter a valid email address (e.g. name@gmail.com).'; alert(this.formError);
       return;
     }
 
@@ -210,5 +217,339 @@ export class ClientsComponent implements OnInit {
       }
     }
     return err?.error?.message || 'Could not save client. Please check the fields.';
+  }
+
+  getEmptyProjectForm() {
+    return {
+      project_name: '', service_id: null, staff_id: null, payment_plan: 'one_time',
+      price: 0, total_price_quoted: 0, payment_type: 'Advance', payment_mode: 'UPI',
+      start_date: '', end_date: '', domain_name: '', domain_expiry: '',
+      hosting_provider: '', hosting_expiry: '', project_notes: '',
+    };
+  }
+
+  ensureProjectDropdownsLoaded() {
+    if (!this.servicesList.length) {
+      this.api.getServices().subscribe({
+        next: (res: any) => { this.servicesList = Array.isArray(res) ? res : (res?.data || []); this.cdr.detectChanges(); },
+        error: () => {},
+      });
+    }
+    if (!this.staffList.length) {
+      this.api.getStaff().subscribe({
+        next: (res: any) => { this.staffList = Array.isArray(res) ? res : (res?.data || []); this.cdr.detectChanges(); },
+        error: () => {},
+      });
+    }
+  }
+
+  openAddProjectForm() {
+    this.ensureProjectDropdownsLoaded();
+    this.editingProjectId = null;
+    this.projectForm = this.getEmptyProjectForm();
+    this.projectFormError = '';
+    this.projectMode = 'form';
+  }
+
+  openViewProject(p: any) {
+    this.selectedClientProject = p;
+    this.projectMode = 'view';
+  }
+
+  openEditProject(p: any) {
+    this.ensureProjectDropdownsLoaded();
+    this.selectedClientProject = p;
+    this.editingProjectId = p.id;
+    this.projectFormError = '';
+    this.projectForm = {
+      project_name: p.project_name || '',
+      service_id: p.service_id || p.service?.id || null,
+      staff_id: p.staff_id || p.staff?.id || null,
+      payment_plan: p.payment_plan || 'one_time',
+      price: p.price ?? 0,
+      total_price_quoted: p.total_price_quoted ?? p.price ?? 0,
+      payment_type: p.payment_type || 'Advance',
+      payment_mode: p.payment_mode || 'UPI',
+      start_date: p.start_date ? String(p.start_date).slice(0, 10) : '',
+      end_date: p.end_date ? String(p.end_date).slice(0, 10) : '',
+      domain_name: p.domain_name || '',
+      domain_expiry: p.domain_expiry ? String(p.domain_expiry).slice(0, 10) : '',
+      hosting_provider: p.hosting_provider || '',
+      hosting_expiry: p.hosting_expiry ? String(p.hosting_expiry).slice(0, 10) : '',
+      project_notes: p.project_notes || '',
+    };
+    this.projectMode = 'form';
+  }
+
+  backToProjectList() {
+    this.projectMode = 'list';
+    this.projectFormError = '';
+  }
+
+  saveClientProject() {
+    this.projectFormError = '';
+    if (!this.selectedClientHistory?.id) return;
+    if (!this.projectForm.project_name?.trim()) {
+      this.projectFormError = 'Project name is required.';
+      return;
+    }
+    if (!this.projectForm.service_id) {
+      this.projectFormError = 'Please select a service.';
+      return;
+    }
+    if (this.projectForm.start_date && this.projectForm.end_date && this.projectForm.end_date < this.projectForm.start_date) {
+      this.projectFormError = 'End date must be on or after start date.';
+      return;
+    }
+
+    const payload = {
+      ...this.projectForm,
+      client_id: this.selectedClientHistory.id,
+      project_name: this.projectForm.project_name.trim(),
+      start_date: this.projectForm.start_date || null,
+      end_date: this.projectForm.end_date || null,
+      domain_name: this.projectForm.domain_name || null,
+      domain_expiry: this.projectForm.domain_expiry || null,
+      hosting_provider: this.projectForm.hosting_provider || null,
+      hosting_expiry: this.projectForm.hosting_expiry || null,
+      project_notes: this.projectForm.project_notes || null,
+    };
+
+    this.isSavingProject = true;
+    const req$ = this.editingProjectId
+      ? this.api.updateProject(this.editingProjectId, payload)
+      : this.api.createProject(payload);
+
+    req$.subscribe({
+      next: (res: any) => {
+        const saved = res?.data || res;
+        if (!this.selectedClientHistory.projects) this.selectedClientHistory.projects = [];
+        if (this.editingProjectId) {
+          const idx = this.selectedClientHistory.projects.findIndex((x: any) => x.id === this.editingProjectId);
+          if (idx > -1) this.selectedClientHistory.projects[idx] = { ...this.selectedClientHistory.projects[idx], ...saved };
+        } else {
+          this.selectedClientHistory.projects = [saved, ...this.selectedClientHistory.projects];
+        }
+        this.selectedClientProject = saved;
+        this.isSavingProject = false;
+        this.projectMode = 'list';
+        this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingProjectId ? 'Project updated.' : 'Project added.' });
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        this.isSavingProject = false;
+        this.projectFormError = err?.error?.message || 'Failed to save project.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+    selectedBillingProjectId: number | null = null;
+
+  getBillingsForProject(p: any): any[] {
+    const billings = this.selectedClientHistory?.billings || [];
+    return billings
+      .filter((b: any) =>
+        (b.project_id != null && p.id != null && Number(b.project_id) === Number(p.id)) ||
+        (b.project_id == null && p.service_id != null && b.service_id != null && Number(b.service_id) === Number(p.service_id))
+      )
+      .sort((a: any, b: any) => {
+        const da = new Date(a.paid_at || a.billing_date || a.renewal_date || 0).getTime();
+        const db = new Date(b.paid_at || b.billing_date || b.renewal_date || 0).getTime();
+        if (db !== da) return db - da;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      });
+  }
+
+      selectedProjectDetail: any = null;
+    editingBillingProject: any = null;
+  editingPaymentEntry: any = null;
+  paymentEntryForm: any = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
+
+  openAddPaymentModal(p: any): void {
+    this.editingPaymentEntry = { isNew: true, project: p };
+    this.paymentEntryForm = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
+  }
+
+  openEditPaymentEntry(b: any, p: any): void {
+    this.editingPaymentEntry = { isNew: false, entry: b, project: p };
+    this.paymentEntryForm = {
+      amount: b.amount ?? '',
+      status: b.status || 'pending',
+      billing_date: b.billing_date || '',
+      renewal_date: b.renewal_date || '',
+      notes: b.notes || ''
+    };
+  }
+
+  savePaymentEntry(): void {
+    if (!this.editingPaymentEntry) return;
+    const f = this.paymentEntryForm;
+    if (f.amount === '' || f.amount === null) {
+      this.messageService.add({ severity: 'warn', summary: 'Required', detail: 'Please enter payment amount.' });
+      return;
+    }
+    if (this.editingPaymentEntry.isNew) {
+      const p = this.editingPaymentEntry.project;
+      const newEntry = {
+        id: Date.now(),
+        client_id: this.selectedClientHistory?.id,
+        service_id: p.service_id,
+        project_id: p.id,
+        domain_or_project: p.project_name || p.domain_name || '',
+        amount: Number(f.amount),
+        status: f.status || 'pending',
+        billing_date: f.billing_date || new Date().toISOString().slice(0, 10),
+        renewal_date: f.renewal_date || '',
+        paid_at: f.status === 'paid' ? new Date().toISOString() : null,
+        notes: f.notes || ''
+      };
+      if (!this.selectedClientHistory.billings) this.selectedClientHistory.billings = [];
+      this.selectedClientHistory.billings = [newEntry, ...this.selectedClientHistory.billings];
+      this.messageService.add({ severity: 'success', summary: 'Added', detail: 'New payment added.' });
+    } else {
+      const b = this.editingPaymentEntry.entry;
+      b.amount = Number(f.amount);
+      b.status = f.status || 'pending';
+      b.billing_date = f.billing_date || b.billing_date;
+      b.renewal_date = f.renewal_date || '';
+      b.paid_at = f.status === 'paid' ? (b.paid_at || new Date().toISOString()) : null;
+      b.notes = f.notes || '';
+      this.selectedClientHistory.billings = [...this.selectedClientHistory.billings];
+      this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Payment updated.' });
+    }
+    this.editingPaymentEntry = null;
+  }
+  billingEditForm: any = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
+  openBlankBillingEdit(p: any, prefill: boolean = false): void {
+    this.editingBillingProject = p;
+    this.billingEditForm = {
+      total_price_quoted: prefill ? (p.total_price_quoted ?? '') : '',
+      payment_plan: prefill ? (p.payment_plan ?? '') : '',
+      payment_type: prefill ? (p.payment_type ?? '') : '',
+      payment_mode: prefill ? (p.payment_mode ?? '') : '',
+      start_date: prefill ? (p.start_date ?? '') : '',
+      end_date: prefill ? (p.end_date ?? '') : '',
+      domain_name: prefill ? (p.domain_name ?? '') : '',
+      domain_expiry: prefill ? (p.domain_expiry ?? '') : '',
+      hosting_provider: prefill ? (p.hosting_provider ?? '') : '',
+      hosting_expiry: prefill ? (p.hosting_expiry ?? '') : '',
+      amount: '',
+      status: 'pending',
+      billing_date: '',
+      renewal_date: '',
+      notes: ''
+    };
+  }
+  saveBlankBillingEdit(): void {
+    if (!this.editingBillingProject) return;
+    const p = this.editingBillingProject;
+    const f = this.billingEditForm;
+    if (f.total_price_quoted !== '' && f.total_price_quoted !== null) p.total_price_quoted = Number(f.total_price_quoted);
+    if (f.payment_plan) p.payment_plan = f.payment_plan;
+    if (f.payment_type) p.payment_type = f.payment_type;
+    if (f.payment_mode) p.payment_mode = f.payment_mode;
+    if (f.start_date) p.start_date = f.start_date;
+    if (f.end_date) p.end_date = f.end_date;
+    if (f.domain_name) p.domain_name = f.domain_name;
+    if (f.domain_expiry) p.domain_expiry = f.domain_expiry;
+    if (f.hosting_provider) p.hosting_provider = f.hosting_provider;
+    if (f.hosting_expiry) p.hosting_expiry = f.hosting_expiry;
+    if (f.amount !== '' && f.amount !== null) {
+      const entry = {
+        id: Date.now(),
+        client_id: this.selectedClientHistory?.id,
+        service_id: p.service_id,
+        project_id: p.id,
+        domain_or_project: p.project_name || p.domain_name || '',
+        amount: Number(f.amount),
+        status: f.status || 'pending',
+        billing_date: f.billing_date || new Date().toISOString().slice(0, 10),
+        renewal_date: f.renewal_date || '',
+        paid_at: f.status === 'paid' ? new Date().toISOString() : null,
+        notes: f.notes || ''
+      };
+      if (!this.selectedClientHistory.billings) this.selectedClientHistory.billings = [];
+      this.selectedClientHistory.billings = [entry, ...this.selectedClientHistory.billings];
+    }
+    this.editingBillingProject = null;
+    this.messageService.add({ severity: 'success', summary: 'Saved', detail: 'Details updated successfully.' });
+  }
+
+  openProjectBillingDetail(p: any): void {
+    this.selectedProjectDetail = p;
+  }
+
+  getProjectQuoted(p: any): number {
+    return Number(p?.total_price_quoted ?? p?.price ?? 0) || 0;
+  }
+
+  getProjectPaid(p: any): number {
+    const bills = this.getBillingsForProject(p);
+    return bills
+      .filter((b: any) => (b.status || '').toString().trim().toLowerCase() === 'paid')
+      .reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0);
+  }
+
+  getProjectPending(p: any): number {
+    return Math.max(0, this.getProjectQuoted(p) - this.getProjectPaid(p));
+  }
+
+  downloadProjectPdf(p: any, mode: 'info' | 'invoice'): void {
+    const client = this.selectedClientHistory || {};
+    const bills = this.getBillingsForProject(p);
+    const quoted = this.getProjectQuoted(p).toFixed(2);
+    const paid = this.getProjectPaid(p).toFixed(2);
+    const pending = this.getProjectPending(p).toFixed(2);
+    const title = mode === 'invoice' ? 'INVOICE' : 'PROJECT & PAYMENT INFO';
+    const win = window.open('', '_blank', 'width=850,height=700');
+    if (!win) return;
+    const rows = bills.length
+      ? bills.map((b: any) => `<tr><td>${b.billing_date || '-'}</td><td>${b.paid_at || '-'}</td><td>Rs. ${Number(b.amount || 0).toFixed(2)}</td><td>${(b.status || 'pending').toUpperCase()}</td><td>${b.notes || '-'}</td></tr>`).join('')
+      : '<tr><td colspan="5">No installment/payment records logged yet.</td></tr>';
+    win.document.write(
+      `<html><head><title>${title} - ${p.project_name || 'Project'}</title>` +
+      `<style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}th{background:#f1f5f9}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;font-size:13px}.box{display:flex;gap:12px;margin:14px 0}.kpi{flex:1;border:1px solid #cbd5e1;padding:10px;border-radius:6px}</style></head><body>` +
+      `<h1>TANTRATA SOLUTION PVT LTD.</h1><div style="color:#475569;font-size:13px;">${title}</div><hr>` +
+      `<div class="grid"><div><strong>Client:</strong> ${client.name || '-'}</div><div><strong>Phone:</strong> ${client.phone || '-'}</div>` +
+      `<div><strong>Project:</strong> ${p.project_name || '-'}</div><div><strong>Service:</strong> ${p.service?.name || '-'}</div>` +
+      `<div><strong>Payment Plan:</strong> ${p.payment_plan || 'One Time'}</div><div><strong>Payment Method:</strong> ${p.payment_mode || p.payment_type || '-'}</div>` +
+      `<div><strong>Start Date:</strong> ${p.start_date || '-'}</div><div><strong>Due / End Date:</strong> ${p.end_date || '-'}</div>` +
+      `<div><strong>Domain:</strong> ${p.domain_name || '-'} (Expiry: ${p.domain_expiry || '-'})</div>` +
+      `<div><strong>Hosting:</strong> ${p.hosting_provider || '-'} (Expiry: ${p.hosting_expiry || '-'})</div></div>` +
+      `<div class="box"><div class="kpi"><strong>Total Quoted</strong><br>Rs. ${quoted}</div><div class="kpi"><strong>Total Paid</strong><br>Rs. ${paid}</div><div class="kpi"><strong>Pending / Due</strong><br>Rs. ${pending}</div></div>` +
+      `<h3>Payment &amp; Installment History</h3><table><thead><tr><th>Bill / Due Date</th><th>Paid Date</th><th>Amount</th><th>Status</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>` +
+      `<script>window.onload=function(){window.print();}</script></body></html>`
+    );
+    win.document.close();
+  }
+
+  get sortedClientProjects(): any[] {
+    const list = this.selectedClientHistory?.projects || [];
+    return [...list].sort((a: any, b: any) => (b.id || 0) - (a.id || 0));
+  }
+
+  deleteClientProject(p: any) {
+    const name = p.project_name || ('Project #' + p.id);
+    if (!confirm(`Are you sure you want to delete "${name}"?`)) {
+      return;
+    }
+    this.api.deleteProject(p.id).subscribe({
+      next: () => {
+        if (this.selectedClientHistory?.projects) {
+          this.selectedClientHistory.projects = this.selectedClientHistory.projects.filter((x: any) => x.id !== p.id);
+        }
+        if (this.selectedClientProject?.id === p.id) {
+          this.selectedClientProject = null;
+          this.projectMode = 'list';
+        }
+        this.messageService.add({ severity: 'success', summary: 'Deleted', detail: `"${name}" deleted.` });
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to delete project.' });
+        this.cdr.detectChanges();
+      },
+    });
   }
 }

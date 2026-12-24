@@ -16,6 +16,13 @@ class Project extends Model
         'service_id',
         'staff_id',
         'project_name',
+        'start_date',
+        'end_date',
+        'domain_name',
+        'domain_expiry',
+        'hosting_provider',
+        'hosting_expiry',
+        'project_notes',
         'payment_plan',
         'price',
         'total_price_quoted',
@@ -48,3 +55,4 @@ class Project extends Model
         return $this->hasMany(ProjectServiceItem::class, 'project_id');
     }
 }
+
