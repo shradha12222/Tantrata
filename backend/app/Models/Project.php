@@ -47,7 +47,7 @@ class Project extends Model
 
     public function staff(): BelongsTo
     {
-        return $this->belongsTo(Staff::class);
+        return $this->belongsTo(User::class, 'staff_id');
     }
 
     public function projectServices(): HasMany

@@ -47,7 +47,7 @@ class ClientController extends Controller
             'name' => ['required', 'string', 'max:120', 'regex:/^[\pL\s.\'-]+$/u'],
             'company_name' => ['nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^(\+91[\-\s]?)?[6-9]\d{9}$/', Rule::unique('clients', 'phone')->ignore($client->id)],
-            'email' => ['nullable', 'email:rfc,dns', 'max:150', Rule::unique('clients', 'email')->ignore($client->id)],
+            'email' => ['nullable', 'email:rfc,dns', 'max:150', 'regex:/^[a-zA-Z0-9._%+-]+@gmail\.com$/i', Rule::unique('clients', 'email')->ignore($client->id)],
             'gst_number' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string'],
         ], [

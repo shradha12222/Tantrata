@@ -54,9 +54,9 @@
           </td>
           <td>
             <div style="display: flex; gap: 0.25rem;">
-              <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true" (onClick)="openClientHistory(c.id)"></p-button>
-              <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" (onClick)="openEditClient(c)"></p-button>
-              <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" (onClick)="deleteClient(c.id)"></p-button>
+              <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true" title="360? Overview" (onClick)="openClientHistory(c.id)"></p-button>
+              <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" title="Edit Client" (onClick)="openEditClient(c)"></p-button>
+              <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" title="Delete Client" (onClick)="deleteClient(c.id)"></p-button>
             </div>
           </td>
         </tr>
@@ -127,7 +127,7 @@
 
   <!-- CLIENT 360° OVERVIEW MODAL (3-STEP SPLIT WIZARD) -->
   <p-dialog
-    [header]="(selectedClientHistory?.name || 'Client') + ' — 360° Overview'"
+    [header]="(selectedClientHistory?.name || 'Client') + ' – 360° Overview'"
     [(visible)]="showHistoryModal"
     [modal]="true"
     [style]="{ width: '60rem', maxWidth: '95vw' }"
@@ -206,10 +206,22 @@
               <div style="font-size: 0.9rem; color: var(--text-muted);">
                 Total Projects: <strong style="color: var(--text-primary);">{{ selectedClientHistory.projects?.length || 0 }}</strong>
               </div>
-              <button *ngIf="projectMode === 'list'" type="button" (click)="openAddProjectForm()"
+              <div *ngIf="projectMode === 'list'" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <div style="position: relative; display: inline-flex; align-items: center;">
+                  <i class="pi pi-search" style="position: absolute; left: 0.65rem; font-size: 0.82rem; color: #64748b; pointer-events: none;"></i>
+                  <input
+                    pInputText
+                    type="text"
+                    [(ngModel)]="projectSearch"
+                    placeholder="Search projects..."
+                    style="padding: 0.4rem 0.7rem 0.4rem 2rem; font-size: 0.85rem; width: 210px; border-radius: 8px; border: 1px solid #d1d5db;"
+                  />
+                </div>
+                <button type="button" (click)="openAddProjectForm()"
                 style="padding: 0.45rem 0.9rem; border-radius: 8px; border: none; background: #111827; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.85rem;">
                 + Add Project
               </button>
+              </div>
               <button *ngIf="projectMode !== 'list'" type="button" (click)="backToProjectList()"
                 style="padding: 0.45rem 0.9rem; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-weight: 600; cursor: pointer; font-size: 0.85rem;">
                 ← Back to Projects
@@ -219,37 +231,71 @@
             <ng-container *ngIf="projectMode === 'list'">
               <div *ngIf="!selectedClientHistory.projects?.length" class="empty-state">No projects for this client yet. Click <strong>+ Add Project</strong> to create one.</div>
               <div *ngIf="selectedClientHistory.projects?.length" style="overflow-x: auto; width: 100%;">
-                <p-table [value]="sortedClientProjects" styleClass="p-datatable-sm p-datatable-striped">
+                <p-table [value]="filteredClientProjects" styleClass="p-datatable-sm p-datatable-striped">
                   <ng-template #header>
                     <tr>
                       <th>Project Name</th>
                       <th>Service</th>
-                      <th>Dates</th>
-                      <th>Quoted</th>
+                      <th>Start Date</th>
+                      <th>Due Date</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>
                   </ng-template>
                   <ng-template #body let-p>
-                    <tr>
+                    <tr (click)="toggleProjectRow(p)"
+                        style="cursor: pointer; transition: background 0.15s;"
+                        [style.background]="expandedProjectId === p.id ? '#f1f5f9' : 'transparent'">
                       <td style="font-weight: 600;">{{ p.project_name || ('Project #' + p.id) }}</td>
                       <td>{{ p.service?.name || 'Service' }}</td>
-                      <td style="font-size: 0.8rem; color: var(--text-muted);">
-                        {{ p.start_date ? (p.start_date | slice:0:10) : '-' }} ₹{{ p.end_date ? (p.end_date | slice:0:10) : '-' }}
+                      <td style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;">
+                        {{ p.start_date ? (p.start_date | slice:0:10) : '-' }}
                       </td>
-                      <td style="font-weight: 600;">₹{{ p.total_price_quoted || p.price }}</td>
-                      <td style="text-align: right; white-space: nowrap;">
-                        <button type="button" (click)="openViewProject(p)"
-                          style="padding: 0.3rem 0.55rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 0.78rem;">
-                          View
-                        </button>
-                                                <button type="button" (click)="openBlankBillingEdit(p)"
-                          style="padding: 0.3rem 0.55rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid #111827; background: #111827; color: #fff; cursor: pointer; font-size: 0.78rem;">
-                          Edit
-                        </button>
-                        <button type="button" (click)="deleteClientProject(p)"
-                          style="padding: 0.3rem 0.55rem; border-radius: 6px; border: 1px solid #dc2626; background: #fef2f2; color: #dc2626; cursor: pointer; font-size: 0.78rem; font-weight: 600;">
-                          Delete
-                        </button>
+                      <td style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;">
+                        {{ (p.due_date || p.end_date) ? ((p.due_date || p.end_date) | slice:0:10) : '-' }}
+                      </td>
+                      <td style="text-align: right; white-space: nowrap;" (click)="$event.stopPropagation()">
+                        <div style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                          <button type="button" title="View details" (click)="toggleProjectRow(p)"
+                            style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                            <i class="pi pi-eye" style="font-size: 0.85rem;"></i>
+                          </button>
+                          <button type="button" title="Edit project" (click)="openEditProject(p)"
+                            style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid #111827; background: #111827; color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                            <i class="pi pi-pencil" style="font-size: 0.85rem;"></i>
+                          </button>
+                          <button type="button" title="Delete project" (click)="deleteClientProject(p)"
+                            style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                            <i class="pi pi-trash" style="font-size: 0.85rem;"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr *ngIf="expandedProjectId === p.id">
+                      <td colspan="5" style="padding: 0; background: #f8fafc; border-bottom: 1px solid #cbd5e1;">
+                        <div style="padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.65rem;">
+                          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem;">
+                            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.6rem 0.8rem;">
+                              <div style="font-size: 0.68rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.15rem;">Service</div>
+                              <div style="font-size: 0.88rem; font-weight: 600; color: #0f172a;">{{ p.service?.name || '-' }}</div>
+                            </div>
+                            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.6rem 0.8rem;">
+                              <div style="font-size: 0.68rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.15rem;">Assigned To</div>
+                              <div style="font-size: 0.88rem; font-weight: 600; color: #0f172a;">{{ p.staff?.name || '-' }}</div>
+                            </div>
+                            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.6rem 0.8rem;">
+                              <div style="font-size: 0.68rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.15rem;">Start Date</div>
+                              <div style="font-size: 0.88rem; font-weight: 600; color: #0f172a;">{{ p.start_date ? (p.start_date | slice:0:10) : '-' }}</div>
+                            </div>
+                            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.6rem 0.8rem;">
+                              <div style="font-size: 0.68rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.15rem;">End Date</div>
+                              <div style="font-size: 0.88rem; font-weight: 600; color: #0f172a;">{{ p.end_date ? (p.end_date | slice:0:10) : '-' }}</div>
+                            </div>
+                          </div>
+                          <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.6rem 0.8rem;">
+                            <div style="font-size: 0.68rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.15rem;">Notes</div>
+                            <div style="font-size: 0.88rem; color: #334155; line-height: 1.45; white-space: pre-wrap;">{{ p.project_notes || 'No notes added.' }}</div>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   </ng-template>
@@ -257,28 +303,38 @@
               </div>
             </ng-container>
 
-            <div *ngIf="projectMode === 'view' && selectedClientProject" style="display: flex; flex-direction: column; gap: 1rem;">
-              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;">
-                <h4 style="margin: 0; font-size: 1rem;">{{ selectedClientProject.project_name || ('Project #' + selectedClientProject.id) }}</h4>
+           <div *ngIf="projectMode === 'view' && selectedClientProject" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding-bottom: 0.85rem; border-bottom: 1px solid #e2e8f0;">
+                <div>
+                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Project Details</div>
+                  <h4 style="margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; color: #0f172a;">{{ selectedClientProject.project_name || ('Project #' + selectedClientProject.id) }}</h4>
+                </div>
                 <button type="button" (click)="openEditProject(selectedClientProject)"
-                  style="padding: 0.35rem 0.75rem; border-radius: 6px; border: none; background: #111827; color: #fff; cursor: pointer; font-size: 0.8rem; font-weight: 600;">
+                  style="padding: 0.45rem 0.9rem; border-radius: 8px; border: none; background: #0f172a; color: #fff; cursor: pointer; font-size: 0.8rem; font-weight: 600;">
                   Edit Project
                 </button>
               </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem;">
-                <div class="info-item"><span class="info-k">Service</span><span class="info-v">{{ selectedClientProject.service?.name || '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Assigned To</span><span class="info-v">{{ selectedClientProject.staff?.name || '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Start Date</span><span class="info-v">{{ selectedClientProject.start_date ? (selectedClientProject.start_date | slice:0:10) : '-' }}</span></div>
-                <div class="info-item"><span class="info-k">End Date</span><span class="info-v">{{ selectedClientProject.end_date ? (selectedClientProject.end_date | slice:0:10) : '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Domain Name</span><span class="info-v">{{ selectedClientProject.domain_name || '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Domain Expiry</span><span class="info-v">{{ selectedClientProject.domain_expiry ? (selectedClientProject.domain_expiry | slice:0:10) : '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Hosting Provider</span><span class="info-v">{{ selectedClientProject.hosting_provider || '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Hosting Expiry</span><span class="info-v">{{ selectedClientProject.hosting_expiry ? (selectedClientProject.hosting_expiry | slice:0:10) : '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Payment Plan</span><span class="info-v">{{ selectedClientProject.payment_plan || '-' }}</span></div>
-                <div class="info-item"><span class="info-k">Total Quoted</span><span class="info-v">₹{{ selectedClientProject.total_price_quoted || 0 }}</span></div>
-                <div class="info-item"><span class="info-k">Price / Amount</span><span class="info-v">₹{{ selectedClientProject.price || 0 }}</span></div>
-                <div class="info-item"><span class="info-k">Payment Mode</span><span class="info-v">{{ selectedClientProject.payment_mode || '-' }}</span></div>
-                <div class="info-item" style="grid-column: 1 / -1;"><span class="info-k">Notes</span><span class="info-v">{{ selectedClientProject.project_notes || 'No notes' }}</span></div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem;">
+                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
+                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Service</div>
+                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.service?.name || '-' }}</div>
+                </div>
+                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
+                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Assigned To</div>
+                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.staff?.name || '-' }}</div>
+                </div>
+                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
+                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Start Date</div>
+                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.start_date ? (selectedClientProject.start_date | slice:0:10) : '-' }}</div>
+                </div>
+                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
+                  <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">End Date</div>
+                  <div style="font-size: 0.9rem; font-weight: 600; color: #0f172a;">{{ selectedClientProject.end_date ? (selectedClientProject.end_date | slice:0:10) : '-' }}</div>
+                </div>
+              </div>
+              <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
+                <div style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 0.2rem;">Notes</div>
+                <div style="font-size: 0.9rem; color: #334155; line-height: 1.5; white-space: pre-wrap;">{{ selectedClientProject.project_notes || 'No notes added.' }}</div>
               </div>
             </div>
 
@@ -307,45 +363,12 @@
                   </select>
                 </div>
                 <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Payment Plan</label>
-                  <select [(ngModel)]="projectForm.payment_plan" style="width: 100%; margin-top: 4px; padding: 0.55rem; border-radius: 6px; border: 1px solid #d1d5db;">
-                    <option value="one_time">One Time</option>
-                    <option value="monthly">Monthly</option>
-                    <option value="quarterly">Quarterly</option>
-                    <option value="yearly">Yearly</option>
-                  </select>
-                </div>
-                <div>
                   <label style="font-size: 0.8rem; font-weight: 600;">Start Date</label>
                   <input pInputText type="date" [(ngModel)]="projectForm.start_date" style="width: 100%; margin-top: 4px;" />
                 </div>
                 <div>
                   <label style="font-size: 0.8rem; font-weight: 600;">End Date</label>
                   <input pInputText type="date" [(ngModel)]="projectForm.end_date" style="width: 100%; margin-top: 4px;" />
-                </div>
-                <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Domain Name</label>
-                  <input pInputText [(ngModel)]="projectForm.domain_name" placeholder="example.com" style="width: 100%; margin-top: 4px;" />
-                </div>
-                <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Domain Expiry</label>
-                  <input pInputText type="date" [(ngModel)]="projectForm.domain_expiry" style="width: 100%; margin-top: 4px;" />
-                </div>
-                <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Hosting Provider</label>
-                  <input pInputText [(ngModel)]="projectForm.hosting_provider" placeholder="Hostinger / AWS" style="width: 100%; margin-top: 4px;" />
-                </div>
-                <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Hosting Expiry</label>
-                  <input pInputText type="date" [(ngModel)]="projectForm.hosting_expiry" style="width: 100%; margin-top: 4px;" />
-                </div>
-                <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Total Quoted (₹)</label>
-                  <input pInputText type="number" [(ngModel)]="projectForm.total_price_quoted" style="width: 100%; margin-top: 4px;" />
-                </div>
-                <div>
-                  <label style="font-size: 0.8rem; font-weight: 600;">Price / Amount (₹)</label>
-                  <input pInputText type="number" [(ngModel)]="projectForm.price" style="width: 100%; margin-top: 4px;" />
                 </div>
                 <div style="grid-column: 1 / -1;">
                   <label style="font-size: 0.8rem; font-weight: 600;">Project Notes</label>

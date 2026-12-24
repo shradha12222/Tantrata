@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
+﻿import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -41,8 +41,11 @@ export class ClientsComponent implements OnInit {
   isSubmitting = false;
   showHistoryModal = false;
   historyModalStep = 1;
-  selectedClientHistory: any = null;
+ selectedClientHistory: any = null;
   selectedClientProject: any = null;
+  expandedProjectId: number | null = null;
+  projectSearch: string = '';
+  expandedClientId: number | null = null;
   projectMode: 'list' | 'view' | 'form' = 'list';
   editingProjectId: number | null = null;
   servicesList: any[] = [];
@@ -123,6 +126,20 @@ export class ClientsComponent implements OnInit {
   }
 
   saveClient(): void {
+    const emailVal = (this.newClient.email || '').trim();
+    if (emailVal) {
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(emailVal)) {
+        this.formError = 'Please enter a valid email address (e.g. name@gmail.com or name@company.com).';
+        return;
+      }
+      if (/@\d+gmail\.com$/i.test(emailVal) || /@gmai\.com$/i.test(emailVal) || /@gmial\.com$/i.test(emailVal)) {
+        this.formError = 'Invalid Gmail domain detected. Did you mean @gmail.com?';
+        return;
+      }
+      this.newClient.email = emailVal;
+    }
+
     this.formError = '';
     const name = (this.newClient.name || '').trim();
     const email = (this.newClient.email || '').trim();
@@ -306,6 +323,8 @@ export class ClientsComponent implements OnInit {
       ...this.projectForm,
       client_id: this.selectedClientHistory.id,
       project_name: this.projectForm.project_name.trim(),
+      service_id: this.projectForm.service_id ? Number(this.projectForm.service_id) : null,
+      staff_id: this.projectForm.staff_id ? Number(this.projectForm.staff_id) : null,
       start_date: this.projectForm.start_date || null,
       end_date: this.projectForm.end_date || null,
       domain_name: this.projectForm.domain_name || null,
@@ -321,21 +340,24 @@ export class ClientsComponent implements OnInit {
       : this.api.createProject(payload);
 
     req$.subscribe({
-      next: (res: any) => {
+     next: (res: any) => {
         const saved = res?.data || res;
+        const merged = { ...this.selectedClientProject, ...payload, ...saved };
         if (!this.selectedClientHistory.projects) this.selectedClientHistory.projects = [];
         if (this.editingProjectId) {
-          const idx = this.selectedClientHistory.projects.findIndex((x: any) => x.id === this.editingProjectId);
-          if (idx > -1) this.selectedClientHistory.projects[idx] = { ...this.selectedClientHistory.projects[idx], ...saved };
+          this.selectedClientHistory.projects = this.selectedClientHistory.projects.map((x: any) =>
+            x.id === this.editingProjectId ? { ...x, ...merged } : x
+          );
         } else {
-          this.selectedClientHistory.projects = [saved, ...this.selectedClientHistory.projects];
+          this.selectedClientHistory.projects = [merged, ...this.selectedClientHistory.projects];
         }
-        this.selectedClientProject = saved;
+        this.selectedClientProject = merged;
         this.isSavingProject = false;
         this.projectMode = 'list';
         this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingProjectId ? 'Project updated.' : 'Project added.' });
         this.cdr.detectChanges();
       },
+    
       error: (err: any) => {
         this.isSavingProject = false;
         this.projectFormError = err?.error?.message || 'Failed to save project.';
@@ -551,5 +573,23 @@ export class ClientsComponent implements OnInit {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  toggleClientRow(c: any): void {
+    this.expandedClientId = this.expandedClientId === c.id ? null : c.id;
+  }
+
+  toggleProjectRow(p: any): void {
+    this.expandedProjectId = this.expandedProjectId === p.id ? null : p.id;
+  }
+
+  get filteredClientProjects(): any[] {
+    const list = this.sortedClientProjects || [];
+    const q = (this.projectSearch || '').trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((p: any) =>
+      (p.project_name || '').toLowerCase().includes(q) ||
+      (p.service?.name || '').toLowerCase().includes(q)
+    );
   }
 }

@@ -16,7 +16,7 @@ class UpdateProjectRequest extends FormRequest
         return [
             'client_id' => 'sometimes|required|exists:clients,id',
             'service_id' => 'sometimes|required|exists:services,id',
-            'staff_id' => 'nullable|exists:staff,id',
+            'staff_id' => 'nullable|exists:users,id',
             'project_name' => 'nullable|string|max:255',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
