@@ -446,41 +446,95 @@
           </div>
         </div>
 
-                  <!-- STEP 3: BILLING & PAYMENT HISTORY -->
-          <div *ngIf="historyModalStep === 3">
-            <div *ngIf="!selectedClientHistory.billings?.length" class="empty-state">No billing history for this client yet.</div>
-            <p-table *ngIf="selectedClientHistory.billings?.length" [value]="selectedClientHistory.billings" styleClass="p-datatable-sm p-datatable-striped">
-              <ng-template #header>
-                <tr>
-                  <th>Service</th>
-                  <th>Domain / Project</th>
-                  <th>Dates</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                </tr>
-              </ng-template>
-              <ng-template #body let-b>
-                <tr>
-                  <td>
-                    <div style="font-weight: 600;">{{ b.service?.name }}</div>
-                    <p-tag [value]="b.service?.billing_cycle" severity="secondary"></p-tag>
-                  </td>
-                  <td>{{ b.domain_or_project || '-' }}</td>
-                  <td style="font-size: 0.8rem;">
-                    <div>Bill: {{ b.billing_date }}</div>
-                    <div>Renew: {{ b.renewal_date || 'N/A' }}</div>
-                    <div *ngIf="b.paid_at">Paid: {{ b.paid_at | date:'dd MMM yyyy' }}</div>
-                  </td>
-                  <td style="font-weight: 600;">&#8377;{{ b.amount }}</td>
-                  <td>
-                    <p-tag *ngIf="b.status === 'paid'" value="PAID" severity="success"></p-tag>
-                    <p-button *ngIf="b.status !== 'paid'" label="Mark Paid" icon="pi pi-check" size="small" (onClick)="markPaid(b.id)"></p-button>
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </div>
+          <!-- STEP 3: BILLING & PAYMENT HISTORY -->
+          <div *ngIf="historyModalStep === 3" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div *ngIf="!selectedClientHistory.projects?.length && !selectedClientHistory.billings?.length" class="empty-state">
+              No billing history for this client yet.
+            </div>
 
+            <div *ngIf="selectedClientHistory.projects?.length" style="overflow-x: auto; width: 100%; border: 1px solid #e2e8f0; border-radius: 10px;">
+              <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85rem;">
+                <colgroup>
+                  <col style="width: 24%;">
+                  <col style="width: 15%;">
+                  <col style="width: 15%;">
+                  <col style="width: 14%;">
+                  <col style="width: 14%;">
+                  <col style="width: 18%;">
+                </colgroup>
+                <thead>
+                  <tr style="background: #f8fafc; color: #475569; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid #e2e8f0;">
+                    <th style="text-align: left; padding: 0.65rem 0.75rem;">Project</th>
+                    <th style="text-align: left; padding: 0.65rem 0.5rem;">Start Date</th>
+                    <th style="text-align: left; padding: 0.65rem 0.5rem;">Renew Date</th>
+                    <th style="text-align: left; padding: 0.65rem 0.5rem;">Frequency</th>
+                    <th style="text-align: left; padding: 0.65rem 0.5rem;">Total Cost</th>
+                    <th style="text-align: center; padding: 0.65rem 0.5rem;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let p of selectedClientHistory.projects">
+                    <tr (click)="toggleBillingProjectRow(p)" style="cursor: pointer; border-bottom: 1px solid #f1f5f9;">
+                      <td style="padding: 0.65rem 0.75rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <i class="pi" [ngClass]="isBillingProjectExpanded(p) ? 'pi-chevron-down' : 'pi-chevron-right'" style="font-size: 0.75rem; margin-right: 0.35rem; color: #64748b;"></i>
+                        {{ p.project_name || p.domain_name || ('Project #' + p.id) }}
+                      </td>
+                      <td style="padding: 0.65rem 0.5rem; white-space: nowrap;">{{ p.start_date ? (p.start_date | slice:0:10) : '-' }}</td>
+                      <td style="padding: 0.65rem 0.5rem; white-space: nowrap;">{{ (p.renewal_date || p.due_date) ? ((p.renewal_date || p.due_date) | slice:0:10) : '-' }}</td>
+                      <td style="padding: 0.65rem 0.5rem; white-space: nowrap;">{{ p.payment_plan || p.billing_cycle || 'one_time' }}</td>
+                      <td style="padding: 0.65rem 0.5rem; font-weight: 600; white-space: nowrap;">&#8377;{{ (p.total_cost || 0) | number:'1.2-2' }}</td>
+                      <td style="padding: 0.65rem 0.5rem; text-align: center; white-space: nowrap;" (click)="$event.stopPropagation()">
+                        <div style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                          <button type="button" title="Add payment" (click)="openAddPaymentModal(p)" style="border: none; background: transparent; color: #16a34a; cursor: pointer; padding: 0.2rem;">
+                            <i class="pi pi-plus"></i>
+                          </button>
+                          <button type="button" title="View payments" (click)="toggleBillingProjectRow(p)" style="border: none; background: transparent; color: #475569; cursor: pointer; padding: 0.2rem;">
+                            <i class="pi pi-eye"></i>
+                          </button>
+                          <button type="button" title="Edit billing" (click)="openBlankBillingEdit(p, true)" style="border: none; background: transparent; color: #334155; cursor: pointer; padding: 0.2rem;">
+                            <i class="pi pi-pencil"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr *ngIf="isBillingProjectExpanded(p)" style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                      <td colspan="6" style="padding: 0.65rem 0.9rem;">
+                        <div *ngIf="!getProjectBillings(p).length" style="font-size: 0.8rem; color: #64748b;">
+                          No payment entries yet. Click <strong>+</strong> to add one.
+                        </div>
+                        <table *ngIf="getProjectBillings(p).length" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                          <thead>
+                            <tr style="color: #64748b; border-bottom: 1px solid #cbd5e1;">
+                              <th style="text-align: left; padding: 0.35rem;">Amount</th>
+                              <th style="text-align: left; padding: 0.35rem;">Start Date</th>
+                              <th style="text-align: left; padding: 0.35rem;">Due Date</th>
+                              <th style="text-align: left; padding: 0.35rem;">Status</th>
+                              <th style="text-align: left; padding: 0.35rem;">Notes / Txn ID</th>
+                              <th style="text-align: right; padding: 0.35rem;">Edit</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let b of getProjectBillings(p)" style="border-bottom: 1px solid #e2e8f0;">
+                              <td style="padding: 0.4rem 0.35rem; font-weight: 600;">&#8377;{{ (b.amount || 0) | number:'1.2-2' }}</td>
+                              <td style="padding: 0.4rem 0.35rem;">{{ b.billing_date ? (b.billing_date | slice:0:10) : '-' }}</td>
+                              <td style="padding: 0.4rem 0.35rem;">{{ b.renewal_date ? (b.renewal_date | slice:0:10) : '-' }}</td>
+                              <td style="padding: 0.4rem 0.35rem;">{{ b.status || 'pending' }}</td>
+                              <td style="padding: 0.4rem 0.35rem; color: #475569;">{{ b.notes || '-' }}</td>
+                              <td style="padding: 0.4rem 0.35rem; text-align: right;">
+                                <button type="button" title="Edit payment" (click)="openEditPaymentEntry(b, p)" style="border: none; background: transparent; color: #334155; cursor: pointer;">
+                                  <i class="pi pi-pencil"></i>
+                                </button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  </ng-container>
+                </tbody>
+              </table>
+            </div>
+          </div>
         <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 1px solid var(--border-color);">
           <div style="display: flex; align-items: center; gap: 0.35rem;">
             <span class="wizard-dot" [class.active]="historyModalStep === 1"></span>
