@@ -58,6 +58,10 @@ export class ApiService {
     return this.http.post(`${this.baseUrl}/billings`, data);
   }
 
+  updateBilling(id: number, data: any): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/billings/${id}`, data);
+  }
+
   markBillingPaid(id: number): Observable<any> {
     return this.http.patch(`${this.baseUrl}/billings/${id}/mark-paid`, {});
   }

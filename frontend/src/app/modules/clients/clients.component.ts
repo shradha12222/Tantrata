@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -388,6 +388,52 @@ export class ClientsComponent implements OnInit {
   editingPaymentEntry: any = null;
   paymentEntryForm: any = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
 
+  expandedBillingProjectIds = new Set<string | number>();
+
+  toggleBillingProjectRow(project: any): void {
+    const key = project?.id ?? project?._id ?? project?.project_name;
+    if (key === undefined || key === null) return;
+    if (this.expandedBillingProjectIds.has(key)) {
+      this.expandedBillingProjectIds.delete(key);
+    } else {
+      this.expandedBillingProjectIds.add(key);
+    }
+  }
+
+  isBillingProjectExpanded(project: any): boolean {
+    const key = project?.id ?? project?._id ?? project?.project_name;
+    return key !== undefined && key !== null && this.expandedBillingProjectIds.has(key);
+  }
+
+  getProjectBillings(project: any): any[] {
+    const all = this.selectedClientHistory?.billings || [];
+    const pid = project?.id ?? project?._id;
+    const pname = (project?.project_name || '').toLowerCase();
+    return all.filter((b: any) =>
+      (pid && (b.project_id === pid || b.project?.id === pid)) ||
+      (pname && ((b.domain_or_project || b.project_name || '').toLowerCase() === pname))
+    );
+  }
+
+  computeNextDueDate(startDateStr: string, frequency?: string): string {
+    if (!startDateStr) return '';
+    const d = new Date(startDateStr + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return '';
+    const freq = (frequency || 'monthly').toLowerCase();
+    if (freq.includes('year') || freq.includes('annual')) d.setFullYear(d.getFullYear() + 1);
+    else if (freq.includes('half')) d.setMonth(d.getMonth() + 6);
+    else if (freq.includes('quart')) d.setMonth(d.getMonth() + 3);
+    else d.setMonth(d.getMonth() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+
+  onPaymentStartDateChange(startDateStr: string): void {
+    const freq = this.editingPaymentEntry?.project?.payment_plan || this.editingPaymentEntry?.project?.billing_cycle || 'monthly';
+    const nextDue = this.computeNextDueDate(startDateStr, freq);
+    if (nextDue) {
+      this.paymentEntryForm.renewal_date = nextDue;
+    }
+  }
   openAddPaymentModal(p: any): void {
     this.editingPaymentEntry = { isNew: true, project: p };
     this.paymentEntryForm = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
@@ -411,36 +457,40 @@ export class ClientsComponent implements OnInit {
       this.messageService.add({ severity: 'warn', summary: 'Required', detail: 'Please enter payment amount.' });
       return;
     }
-    if (this.editingPaymentEntry.isNew) {
-      const p = this.editingPaymentEntry.project;
-      const newEntry = {
-        id: Date.now(),
-        client_id: this.selectedClientHistory?.id,
-        service_id: p.service_id,
-        project_id: p.id,
-        domain_or_project: p.project_name || p.domain_name || '',
-        amount: Number(f.amount),
-        status: f.status || 'pending',
-        billing_date: f.billing_date || new Date().toISOString().slice(0, 10),
-        renewal_date: f.renewal_date || '',
-        paid_at: f.status === 'paid' ? new Date().toISOString() : null,
-        notes: f.notes || ''
-      };
-      if (!this.selectedClientHistory.billings) this.selectedClientHistory.billings = [];
-      this.selectedClientHistory.billings = [newEntry, ...this.selectedClientHistory.billings];
-      this.messageService.add({ severity: 'success', summary: 'Added', detail: 'New payment added.' });
-    } else {
-      const b = this.editingPaymentEntry.entry;
-      b.amount = Number(f.amount);
-      b.status = f.status || 'pending';
-      b.billing_date = f.billing_date || b.billing_date;
-      b.renewal_date = f.renewal_date || '';
-      b.paid_at = f.status === 'paid' ? (b.paid_at || new Date().toISOString()) : null;
-      b.notes = f.notes || '';
-      this.selectedClientHistory.billings = [...this.selectedClientHistory.billings];
-      this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Payment updated.' });
+
+    const isNew = this.editingPaymentEntry.isNew;
+    const p = isNew ? this.editingPaymentEntry.project : null;
+    const b = isNew ? null : this.editingPaymentEntry.entry;
+    const clientId = this.selectedClientHistory?.id;
+
+    const payload: any = {
+      client_id: clientId,
+      service_id: isNew ? (p?.service_id || p?.service?.id) : b?.service_id,
+      domain_or_project: isNew ? (p?.project_name || p?.domain_name || '') : (b?.domain_or_project || ''),
+      amount: Number(f.amount),
+      status: (f.status === 'Full Paid' || f.status === 'paid') ? 'paid' : (f.status === 'overdue' ? 'overdue' : 'pending'),
+      billing_date: f.billing_date || new Date().toISOString().slice(0, 10),
+      renewal_date: f.renewal_date || null,
+      notes: f.notes || ''
+    };
+
+    if (!payload.client_id || !payload.service_id) {
+      this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Client or service information is missing.' });
+      return;
     }
-    this.editingPaymentEntry = null;
+
+    const request = isNew ? this.api.createBilling(payload) : this.api.updateBilling(b.id, payload);
+    request.subscribe({
+      next: () => {
+        this.editingPaymentEntry = null;
+        this.messageService.add({ severity: 'success', summary: isNew ? 'Added' : 'Updated', detail: 'Payment saved successfully.' });
+        this.openClientHistory(clientId);
+      },
+      error: (err) => {
+        console.error('Billing save failed:', err);
+        this.messageService.add({ severity: 'error', summary: 'Save Failed', detail: err?.error?.message || 'Payment could not be saved.' });
+      }
+    });
   }
   billingEditForm: any = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
   openBlankBillingEdit(p: any, prefill: boolean = false): void {
@@ -488,7 +538,7 @@ export class ClientsComponent implements OnInit {
         status: f.status || 'pending',
         billing_date: f.billing_date || new Date().toISOString().slice(0, 10),
         renewal_date: f.renewal_date || '',
-        paid_at: f.status === 'paid' ? new Date().toISOString() : null,
+        paid_at: f.status === 'Full Paid' ? new Date().toISOString() : null,
         notes: f.notes || ''
       };
       if (!this.selectedClientHistory.billings) this.selectedClientHistory.billings = [];
