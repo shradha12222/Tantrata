@@ -386,11 +386,26 @@ export class ClientsComponent implements OnInit {
       selectedProjectDetail: any = null;
     editingBillingProject: any = null;
   editingPaymentEntry: any = null;
+
   paymentEntryForm: any = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
 
   openAddPaymentModal(p: any): void {
     this.editingPaymentEntry = { isNew: true, project: p };
-    this.paymentEntryForm = { amount: '', status: 'pending', billing_date: '', renewal_date: '', notes: '' };
+    const bills = this.getBillingsForProject(p);
+    const lastBill = bills && bills.length > 0 ? bills[0] : null;
+    const lastPaidDate = lastBill?.paid_at ? String(lastBill.paid_at).slice(0, 10) : '';
+    const startDate = lastPaidDate || p.start_date || new Date().toISOString().slice(0, 10);
+    const freq = lastBill?.frequency || p.frequency || p.billing_cycle || 'monthly';
+    const nextDue = this.calcNextDueDate(startDate, freq);
+    this.paymentEntryForm = {
+      amount: '',
+      status: 'Partial Paid',
+      frequency: freq,
+      billing_date: startDate,
+      renewal_date: nextDue || '',
+      paid_at: '',
+      notes: ''
+    };
   }
 
   openEditPaymentEntry(b: any, p: any): void {
@@ -406,11 +421,12 @@ export class ClientsComponent implements OnInit {
 
   savePaymentEntry(): void {
     if (!this.editingPaymentEntry) return;
-    const f = this.paymentEntryForm;
-    if (f.amount === '' || f.amount === null) {
+    const f: any = this.paymentEntryForm;
+    if (f.amount === '' || f.amount === null || isNaN(Number(f.amount))) {
       this.messageService.add({ severity: 'warn', summary: 'Required', detail: 'Please enter payment amount.' });
       return;
     }
+    const isPaidStatus = ['paid', 'full paid', 'partial paid', 'advance'].includes(String(f.status || '').toLowerCase());
     if (this.editingPaymentEntry.isNew) {
       const p = this.editingPaymentEntry.project;
       const newEntry = {
@@ -420,25 +436,34 @@ export class ClientsComponent implements OnInit {
         project_id: p.id,
         domain_or_project: p.project_name || p.domain_name || '',
         amount: Number(f.amount),
-        status: f.status || 'pending',
+        status: f.status || 'Advance',
+        frequency: f.frequency || p.frequency || '',
         billing_date: f.billing_date || new Date().toISOString().slice(0, 10),
         renewal_date: f.renewal_date || '',
-        paid_at: f.status === 'paid' ? new Date().toISOString() : null,
+        paid_at: isPaidStatus ? (f.paid_at || new Date().toISOString().slice(0, 10)) : null,
         notes: f.notes || ''
       };
       if (!this.selectedClientHistory.billings) this.selectedClientHistory.billings = [];
       this.selectedClientHistory.billings = [newEntry, ...this.selectedClientHistory.billings];
+
+      // Also sync Frequency & Due Date onto the project row so the table updates immediately
+      if (f.frequency) p.frequency = f.frequency;
+      if (f.billing_date && !p.start_date) p.start_date = f.billing_date;
+      if (f.renewal_date) p.renewal_date = f.renewal_date;
+      if (!p.billing_cycle && f.frequency) p.billing_cycle = f.frequency;
+
       this.messageService.add({ severity: 'success', summary: 'Added', detail: 'New payment added.' });
     } else {
-      const b = this.editingPaymentEntry.entry;
+      const b: any = this.editingPaymentEntry.entry;
       b.amount = Number(f.amount);
-      b.status = f.status || 'pending';
+      b.status = f.status || 'Advance';
+      b.frequency = f.frequency || b.frequency || '';
       b.billing_date = f.billing_date || b.billing_date;
       b.renewal_date = f.renewal_date || '';
-      b.paid_at = f.status === 'paid' ? (b.paid_at || new Date().toISOString()) : null;
+      b.paid_at = isPaidStatus ? (b.paid_at || new Date().toISOString()) : null;
       b.notes = f.notes || '';
       this.selectedClientHistory.billings = [...this.selectedClientHistory.billings];
-      this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Payment updated.' });
+      this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Payment entry updated.' });
     }
     this.editingPaymentEntry = null;
   }
@@ -503,13 +528,14 @@ export class ClientsComponent implements OnInit {
   }
 
   getProjectQuoted(p: any): number {
-    return Number(p?.total_price_quoted ?? p?.price ?? 0) || 0;
+    const quoted = Number(p?.total_price_quoted ?? p?.price ?? 0) || 0;
+    return quoted > 0 ? quoted : this.getProjectPaid(p);
   }
 
   getProjectPaid(p: any): number {
     const bills = this.getBillingsForProject(p);
     return bills
-      .filter((b: any) => (b.status || '').toString().trim().toLowerCase() === 'paid')
+      .filter((b: any) => ['paid', 'full paid', 'partial paid', 'advance'].includes((b.status || '').toString().trim().toLowerCase()))
       .reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0);
   }
 
@@ -592,4 +618,39 @@ export class ClientsComponent implements OnInit {
       (p.service?.name || '').toLowerCase().includes(q)
     );
   }
+
+  calcNextDueDate(startDate: string, freq?: string): string {
+    if (!startDate) return '';
+    const parts = startDate.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return '';
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    const f = (freq || '').toLowerCase();
+    if (f.includes('year')) {
+      d.setFullYear(d.getFullYear() + 1);
+    } else if (f.includes('month')) {
+      d.setMonth(d.getMonth() + 1);
+    } else {
+      return '';
+    }
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  onPaymentStartDateChange() {
+    const form: any = (this as any).paymentEntryForm;
+    if (!form) return;
+    const startVal = form.billing_date || '';
+    const freq = (form.frequency || '').toLowerCase();
+    if (!startVal || freq === 'one_time' || freq === 'custom') {
+      if (freq === 'one_time') form.renewal_date = '';
+      return;
+    }
+    const nextDue = this.calcNextDueDate(startVal, freq);
+    if (nextDue) {
+      form.renewal_date = nextDue;
+    }
+  }
+
 }
