@@ -603,11 +603,39 @@
     <div style="grid-column:span 2;font-size:0.85rem;color:#64748b;">
       Project: <strong>{{ editingPaymentEntry.project?.project_name || 'Project' }}</strong>
     </div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Amount (₹)</label><input type="number" [(ngModel)]="paymentEntryForm.amount" placeholder="Enter amount" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Status</label><select [(ngModel)]="paymentEntryForm.status" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;"><option value="pending">Pending</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Bill / Due Date</label><input type="date" [(ngModel)]="paymentEntryForm.billing_date" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
-    <div><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Renewal Date</label><input type="date" [(ngModel)]="paymentEntryForm.renewal_date" style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;" /></div>
-    <div style="grid-column:span 2;"><label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Notes / Txn ID</label><textarea rows="2" [(ngModel)]="paymentEntryForm.notes" placeholder="e.g. UPI Txn ID, installment note..." style="width:100%;padding:0.45rem;border:1px solid #cbd5e1;border-radius:6px;"></textarea></div>
+    <div>
+      <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;">Amount (₹)</label>
+      <input type="number" [(ngModel)]="paymentEntryForm.amount" placeholder="Enter amount" style="width:100%;padding:0.45rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;" />
+    </div>
+    <div>
+      <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;">Status</label>
+      <select [(ngModel)]="paymentEntryForm.status" (ngModelChange)="onPaymentStartDateChange()" style="width:100%;padding:0.45rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
+        <option value="Partial Paid">Partial Paid</option>
+        <option value="Full Paid">Full Paid</option>
+        <option value="Advance">Advance</option>
+      </select>
+    </div>
+    <div>
+      <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;">Frequency</label>
+      <select [(ngModel)]="paymentEntryForm.frequency" (ngModelChange)="onPaymentStartDateChange()" style="width:100%;padding:0.45rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
+        <option value="one_time">One Time</option>
+        <option value="monthly">Monthly</option>
+        <option value="yearly">Yearly</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div>
+      <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;">Payment Start Date</label>
+      <input type="date" [(ngModel)]="paymentEntryForm.billing_date" (ngModelChange)="onPaymentStartDateChange()" style="width:100%;padding:0.45rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;" />
+    </div>
+    <div>
+      <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;">Due Date</label>
+      <input type="date" [(ngModel)]="paymentEntryForm.renewal_date" style="width:100%;padding:0.45rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;" />
+    </div>
+    <div style="grid-column:span 2;">
+      <label style="display:block;font-size:0.75rem;font-weight:600;margin-bottom:4px;">Notes / Txn ID</label>
+      <textarea rows="2" [(ngModel)]="paymentEntryForm.notes" placeholder="e.g. UPI Txn ID..." style="width:100%;padding:0.45rem 0.6rem;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+    </div>
   </div>
 
   <ng-template #footer>

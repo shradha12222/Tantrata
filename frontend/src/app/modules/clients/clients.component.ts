@@ -638,19 +638,24 @@ export class ClientsComponent implements OnInit {
     return `${y}-${m}-${day}`;
   }
 
-  onPaymentStartDateChange() {
-    const form: any = (this as any).paymentEntryForm;
-    if (!form) return;
-    const startVal = form.billing_date || '';
-    const freq = (form.frequency || '').toLowerCase();
-    if (!startVal || freq === 'one_time' || freq === 'custom') {
-      if (freq === 'one_time') form.renewal_date = '';
+  onPaymentStartDateChange(): void {
+    const start = this.paymentEntryForm?.billing_date;
+    const freq = (this.paymentEntryForm?.frequency || '').toLowerCase();
+    if (!start || freq === 'custom') return;
+    const d = new Date(start + 'T00:00:00');
+    if (isNaN(d.getTime())) return;
+    if (freq === 'monthly') {
+      d.setMonth(d.getMonth() + 1);
+    } else if (freq === 'yearly') {
+      d.setFullYear(d.getFullYear() + 1);
+    } else if (freq === 'one_time') {
+      this.paymentEntryForm.renewal_date = start;
       return;
     }
-    const nextDue = this.calcNextDueDate(startVal, freq);
-    if (nextDue) {
-      form.renewal_date = nextDue;
-    }
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    this.paymentEntryForm.renewal_date = `${yyyy}-${mm}-${dd}`;
   }
 
 }
