@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
@@ -10,13 +11,17 @@ import { ApiService } from '../../services/api.service';
 @Component({
   selector: 'app-billings',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TagModule, SelectModule],
+  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, TagModule, SelectModule],
   templateUrl: './billings.component.html',
   styleUrl: './billings.component.scss',
 })
 export class BillingsComponent implements OnInit {
   private api = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
+
+  @Input() searchQuery = '';
+  localSearch = '';
+  frequencyFilter: 'all' | 'monthly' | 'yearly' | 'one_time' | 'custom' = 'all';
 
   billings: any[] = [];
   clients: any[] = [];
@@ -122,9 +127,29 @@ export class BillingsComponent implements OnInit {
       map.get(cid).billings.push(b);
     }
 
-    const groups = Array.from(map.values()).filter(
+    let groups = Array.from(map.values()).filter(
       (g) => g.projects.length > 0 || g.billings.length > 0 || this.billingFilter === 'all'
     );
+
+    const q = (this.localSearch || this.searchQuery).trim().toLowerCase();
+    if (q) {
+      groups = groups.filter(
+        (g) =>
+          (g.client?.name || '').toLowerCase().includes(q) ||
+          (g.client?.company_name || '').toLowerCase().includes(q) ||
+          g.projects.some((p: any) => (p.project_name || '').toLowerCase().includes(q)) ||
+          g.billings.some((b: any) => (b.domain_or_project || b.service?.name || '').toLowerCase().includes(q))
+      );
+    }
+
+    if (this.frequencyFilter !== 'all') {
+      groups = groups.filter((g) =>
+        g.projects.some((p: any) => {
+          const plan = (p.payment_plan || 'one_time').toLowerCase();
+          return plan === this.frequencyFilter;
+        })
+      );
+    }
 
     if (this.billingFilter === 'pending') {
       return groups.filter((g) => g.totalPending > 0 || g.billings.some((b: any) => b.status !== 'paid'));

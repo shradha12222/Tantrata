@@ -32,19 +32,28 @@
   </div>
 
   <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h3>All Projects</h3>
-      <p-button label="Add Project" icon="pi pi-plus" (onClick)="openProjectModal()"></p-button>
+    <div class="card-header">
+      <div>
+        <h3>All Projects</h3>
+        <p class="card-sub">Track client projects, assigned staff, and payment progress</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <div style="position: relative; display: inline-flex; align-items: center;">
+          <i class="pi pi-search" style="position: absolute; left: 0.75rem; font-size: 0.82rem; color: var(--text-muted); pointer-events: none;"></i>
+          <input pInputText [(ngModel)]="localSearch" placeholder="Search projects, clients..." style="padding-left: 2.1rem; width: 230px; border-radius: 10px;" />
+        </div>
+        <p-button label="Add Project" icon="pi pi-plus" (onClick)="openProjectModal()"></p-button>
+      </div>
     </div>
 
-    <div *ngIf="!projects.length" class="empty-state">
-      No projects added yet. Click "Add Project" to create one.
+    <div *ngIf="!filteredProjects.length" class="empty-state">
+      No projects found. Click "Add Project" to create one.
     </div>
 
     <p-table
-      *ngIf="projects.length"
-      [value]="projects"
-      [paginator]="projects.length > 10"
+      *ngIf="filteredProjects.length"
+      [value]="filteredProjects"
+      [paginator]="filteredProjects.length > 10"
       [rows]="10"
       [scrollable]="true"
       [tableStyle]="{ 'min-width': '70rem' }"

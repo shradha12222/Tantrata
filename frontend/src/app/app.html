@@ -1,47 +1,92 @@
 <p-toast position="top-right"></p-toast>
 <div class="app-shell">
+  <!-- Mobile Drawer Backdrop -->
+  <div class="drawer-backdrop" *ngIf="mobileDrawerOpen" (click)="mobileDrawerOpen = false"></div>
+
   <!-- Sidebar -->
-  <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
-    <div class="sidebar-brand" style="display: flex; align-items: center; justify-content: center;">
-      <img *ngIf="!sidebarCollapsed" src="/logo.png" alt="Tantrata Solution Pvt Ltd." class="brand-logo" />
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed" [class.mobile-open]="mobileDrawerOpen">
+    <div class="sidebar-brand">
+      <img *ngIf="!sidebarCollapsed" src="/logo.png" alt="Tantrata Solution Pvt. Ltd." class="brand-logo" />
+      <span *ngIf="sidebarCollapsed" class="brand-monogram" title="Tantrata Solution Pvt. Ltd.">T</span>
+      <button type="button" class="mobile-close-btn" (click)="mobileDrawerOpen = false" aria-label="Close navigation">
+        <i class="pi pi-times"></i>
+      </button>
     </div>
 
-    <p-menu [model]="sidebarItems" [style]="{ width: '100%', border: 'none', background: 'transparent' }"></p-menu>
+    <div class="sidebar-nav-wrap">
+      <p-menu [model]="sidebarItems" [style]="{ width: '100%', border: 'none', background: 'transparent' }"></p-menu>
+    </div>
 
     <div class="sidebar-footer">
-      <p-button [icon]="sidebarCollapsed ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'" [text]="true"
-        [rounded]="true" severity="secondary" (onClick)="sidebarCollapsed = !sidebarCollapsed"></p-button>
+      <button type="button" class="collapse-btn" (click)="sidebarCollapsed = !sidebarCollapsed"
+        [title]="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+        <i class="pi" [ngClass]="sidebarCollapsed ? 'pi-angle-double-right' : 'pi-angle-double-left'"></i>
+        <span *ngIf="!sidebarCollapsed">Collapse</span>
+      </button>
     </div>
   </aside>
 
   <!-- Main Content -->
   <div class="main-area">
-    <div class="top-utility">
-      <input pInputText class="top-search" [(ngModel)]="searchQuery" name="topSearch"
-        placeholder="🔍 Search clients, phone, email..." />
-    </div>
+    <header class="top-header">
+      <div class="top-bar-row">
+        <div class="top-left">
+          <button type="button" class="hamburger-btn" (click)="mobileDrawerOpen = true" aria-label="Open navigation">
+            <i class="pi pi-bars"></i>
+          </button>
+          <div class="global-search-box">
+            <i class="pi pi-search search-icon"></i>
+            <input pInputText class="top-search" [(ngModel)]="searchQuery" name="topSearch"
+              (keydown.enter)="onGlobalSearchEnter()"
+              placeholder="Search clients, phone, email..." />
+            <button *ngIf="searchQuery" type="button" class="clear-search-btn" (click)="searchQuery = ''" aria-label="Clear search">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        </div>
 
-    <header class="page-header">
-      <div>
-        <h1>
-          {{ activeTab === 'dashboard' ? 'Dashboard' :
-          activeTab === 'clients' ? 'Clients' :
-          activeTab === 'services' ? 'Services Provided' :
-          activeTab === 'projects' ? 'Projects' :
-          activeTab === 'staff' ? 'Staff' :
-          activeTab === 'notifications' ? 'Notifications & Reminders' : 'Billing & Renewals' }}
-        </h1>
-        <p class="subtitle">Track clients, services, domain/hosting renewals, and pending payments</p>
+        <div class="top-actions">
+          <button type="button" class="icon-utility-btn" (click)="notifPopover.toggle($event)" aria-label="Notifications">
+            <i class="pi pi-bell"></i>
+            <span *ngIf="unreadCount > 0" class="notif-dot">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+          </button>
+
+          <p-popover #notifPopover [style]="{ width: '320px' }">
+            <div class="notif-pop">
+              <div class="notif-pop-head">
+                <span>Notifications</span>
+                <button type="button" class="notif-view-all" (click)="notifPopover.hide(); setTab('notifications')">View all</button>
+              </div>
+              <div *ngIf="!recentNotifications.length" class="notif-pop-empty">No recent notifications.</div>
+              <div *ngFor="let n of recentNotifications" class="notif-pop-item" [class.unread]="!n.is_read" (click)="markNotifRead(n.id)">
+                <div class="notif-pop-title">{{ n.reminder?.title || n.message || 'Reminder' }}</div>
+                <div class="notif-pop-meta">{{ n.client?.name || 'System' }} &bull; {{ n.sent_at ? (n.sent_at | date:'mediumDate') : 'Today' }}</div>
+              </div>
+            </div>
+          </p-popover>
+
+          <div class="profile-chip" title="Tantrata Solution Pvt. Ltd.">
+            <span class="profile-avatar">TS</span>
+            <span class="profile-label">Admin</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-title-row">
+        <div>
+          <h1>{{ pageTitle }}</h1>
+          <p class="subtitle">Track clients, services, domain/hosting renewals, and pending payments.</p>
+        </div>
       </div>
     </header>
 
     <main class="content">
       <app-dashboard *ngIf="activeTab === 'dashboard'"></app-dashboard>
       <app-clients *ngIf="activeTab === 'clients'" [searchQuery]="searchQuery"></app-clients>
-      <app-services *ngIf="activeTab === 'services'"></app-services>
-      <app-projects *ngIf="activeTab === 'projects'"></app-projects>
-      <app-staff *ngIf="activeTab === 'staff'"></app-staff>
-      <app-billings *ngIf="activeTab === 'billings'"></app-billings>
+      <app-services *ngIf="activeTab === 'services'" [searchQuery]="searchQuery"></app-services>
+      <app-projects *ngIf="activeTab === 'projects'" [searchQuery]="searchQuery"></app-projects>
+      <app-staff *ngIf="activeTab === 'staff'" [searchQuery]="searchQuery"></app-staff>
+      <app-billings *ngIf="activeTab === 'billings'" [searchQuery]="searchQuery"></app-billings>
       <app-notifications *ngIf="activeTab === 'notifications'"></app-notifications>
     </main>
   </div>

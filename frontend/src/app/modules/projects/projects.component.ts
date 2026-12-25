@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { forkJoin, of, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,7 +38,20 @@ export class ProjectsComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
 
+  @Input() searchQuery = '';
+  localSearch = '';
+
   projects: any[] = [];
+
+  get filteredProjects(): any[] {
+    const q = (this.localSearch || this.searchQuery).trim().toLowerCase();
+    if (!q) return this.projects;
+    return this.projects.filter((p) =>
+      [p.project_name, p.client?.name, p.client?.company_name, p.service?.name, p.staff?.name].some((v) =>
+        (v || '').toString().toLowerCase().includes(q)
+      )
+    );
+  }
   clients: any[] = [];
   services: any[] = [];
   staff: any[] = [];

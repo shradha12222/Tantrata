@@ -1,19 +1,47 @@
 <section>
   <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
       <div>
         <h3 style="margin: 0;">Billing &amp; Renewals</h3>
-        <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);">
+        <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-muted);">
           Click any client block to view all projects, services, and payment history
         </p>
       </div>
-      <p-select
-        [options]="filterOptions"
-        [(ngModel)]="billingFilter"
-        optionLabel="label"
-        optionValue="value"
-        (onChange)="loadBillings()"
-      ></p-select>
+      <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+        <div style="position: relative; display: inline-flex; align-items: center;">
+          <i class="pi pi-search" style="position: absolute; left: 0.75rem; font-size: 0.82rem; color: var(--text-muted); pointer-events: none;"></i>
+          <input pInputText [(ngModel)]="localSearch" placeholder="Search client or project..." style="padding-left: 2.1rem; width: 220px; border-radius: 10px;" />
+        </div>
+        <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+          <button type="button" (click)="frequencyFilter = 'all'"
+            [style.background]="frequencyFilter === 'all' ? '#0F172A' : '#FFFFFF'"
+            [style.color]="frequencyFilter === 'all' ? '#FFFFFF' : '#64748B'"
+            style="padding: 0.38rem 0.75rem; border-radius: 999px; border: 1px solid #E2E8F0; font-size: 0.78rem; font-weight: 600; cursor: pointer;">All</button>
+          <button type="button" (click)="frequencyFilter = 'monthly'"
+            [style.background]="frequencyFilter === 'monthly' ? '#0F172A' : '#FFFFFF'"
+            [style.color]="frequencyFilter === 'monthly' ? '#FFFFFF' : '#64748B'"
+            style="padding: 0.38rem 0.75rem; border-radius: 999px; border: 1px solid #E2E8F0; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Monthly</button>
+          <button type="button" (click)="frequencyFilter = 'yearly'"
+            [style.background]="frequencyFilter === 'yearly' ? '#0F172A' : '#FFFFFF'"
+            [style.color]="frequencyFilter === 'yearly' ? '#FFFFFF' : '#64748B'"
+            style="padding: 0.38rem 0.75rem; border-radius: 999px; border: 1px solid #E2E8F0; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Yearly</button>
+          <button type="button" (click)="frequencyFilter = 'one_time'"
+            [style.background]="frequencyFilter === 'one_time' ? '#0F172A' : '#FFFFFF'"
+            [style.color]="frequencyFilter === 'one_time' ? '#FFFFFF' : '#64748B'"
+            style="padding: 0.38rem 0.75rem; border-radius: 999px; border: 1px solid #E2E8F0; font-size: 0.78rem; font-weight: 600; cursor: pointer;">One Time</button>
+          <button type="button" (click)="frequencyFilter = 'custom'"
+            [style.background]="frequencyFilter === 'custom' ? '#0F172A' : '#FFFFFF'"
+            [style.color]="frequencyFilter === 'custom' ? '#FFFFFF' : '#64748B'"
+            style="padding: 0.38rem 0.75rem; border-radius: 999px; border: 1px solid #E2E8F0; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Custom</button>
+        </div>
+        <p-select
+          [options]="filterOptions"
+          [(ngModel)]="billingFilter"
+          optionLabel="label"
+          optionValue="value"
+          (onChange)="loadBillings()"
+        ></p-select>
+      </div>
     </div>
 
     <div *ngIf="!clientGroups.length" class="empty-state">No clients, projects, or billings found.</div>

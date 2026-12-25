@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -33,7 +33,17 @@ export class ServicesComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
 
+  @Input() searchQuery = '';
+  localSearch = '';
   services: any[] = [];
+
+  get filteredServices(): any[] {
+    const q = (this.localSearch || this.searchQuery).trim().toLowerCase();
+    if (!q) return this.services;
+    return this.services.filter((s) =>
+      [s.name, s.billing_cycle].some((v) => (v || '').toString().toLowerCase().includes(q))
+    );
+  }
   showServiceModal = false;
   isSubmitting = false;
   editingServiceId: number | null = null;

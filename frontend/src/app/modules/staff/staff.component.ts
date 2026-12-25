@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -31,7 +31,17 @@ export class StaffComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
 
+  @Input() searchQuery = '';
+  localSearch = '';
   staff: any[] = [];
+
+  get filteredStaff(): any[] {
+    const q = (this.localSearch || this.searchQuery).trim().toLowerCase();
+    if (!q) return this.staff;
+    return this.staff.filter((st) =>
+      [st.name, st.phone, st.email, st.role].some((v) => (v || '').toString().toLowerCase().includes(q))
+    );
+  }
   showStaffModal = false;
   isSubmitting = false;
   formError = '';
@@ -139,6 +149,11 @@ export class StaffComponent implements OnInit {
   }
 
   deleteStaff(id: number): void {
+    const target = this.staff?.find((s: any) => s.id === id);
+    const label = target?.name ? `"${target.name}"` : 'this staff member';
+    if (!confirm(`Are you sure you want to delete ${label}?`)) {
+      return;
+    }
     this.api.deleteStaff(id).subscribe({
       next: () => {
         this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Staff deleted' });

@@ -46,6 +46,7 @@ export class App implements OnInit {
 
   activeTab: 'dashboard' | 'clients' | 'services' | 'projects' | 'staff' | 'billings' | 'notifications' = 'dashboard';
   sidebarCollapsed = false;
+  mobileDrawerOpen = false;
   searchQuery = '';
   unreadCount = 0;
   recentNotifications: any[] = [];
@@ -59,6 +60,19 @@ export class App implements OnInit {
     { label: 'Billing & Renewals', icon: 'pi pi-receipt', command: () => this.setTab('billings') },
     { label: 'Notifications & Reminders', icon: 'pi pi-bell', command: () => this.setTab('notifications') },
   ];
+
+  get pageTitle(): string {
+    const titles: Record<typeof this.activeTab, string> = {
+      dashboard: 'Dashboard',
+      clients: 'Clients',
+      services: 'Services',
+      projects: 'Projects',
+      staff: 'Staff',
+      billings: 'Billing & Renewals',
+      notifications: 'Notifications & Reminders',
+    };
+    return titles[this.activeTab];
+  }
 
   ngOnInit(): void {
     const hash = window.location.hash.replace('#', '') as typeof this.activeTab;
@@ -88,8 +102,15 @@ export class App implements OnInit {
 
   setTab(tab: typeof this.activeTab): void {
     this.activeTab = tab;
+    this.mobileDrawerOpen = false;
     window.location.hash = tab;
     this.updateSidebarActive();
+  }
+
+  onGlobalSearchEnter(): void {
+    if (this.searchQuery.trim() && this.activeTab !== 'clients') {
+      this.setTab('clients');
+    }
   }
 
   updateSidebarActive(): void {

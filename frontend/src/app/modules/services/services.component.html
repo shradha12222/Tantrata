@@ -1,36 +1,52 @@
 <section>
   <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h3>Services Provided</h3>
-      <p-button label="Add Service" icon="pi pi-plus" (onClick)="openServiceModal()"></p-button>
+    <div class="card-header">
+      <div>
+        <h3>Services</h3>
+        <p class="card-sub">Manage service categories, default billing cycles, and status</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <div style="position: relative; display: inline-flex; align-items: center;">
+          <i class="pi pi-search" style="position: absolute; left: 0.75rem; font-size: 0.82rem; color: var(--text-muted); pointer-events: none;"></i>
+          <input pInputText [(ngModel)]="localSearch" placeholder="Search services..." style="padding-left: 2.1rem; width: 230px; border-radius: 10px;" />
+        </div>
+        <p-button label="Add Service" icon="pi pi-plus" (onClick)="openServiceModal()"></p-button>
+      </div>
     </div>
 
-    <div *ngIf="!services.length" class="empty-state">No services added yet.</div>
+    <div *ngIf="!filteredServices.length" class="empty-state">No services found.</div>
 
-    <p-table *ngIf="services.length" [value]="services" styleClass="p-datatable-sm p-datatable-striped">
+    <p-table *ngIf="filteredServices.length" [value]="filteredServices" styleClass="p-datatable-sm p-datatable-striped">
       <ng-template #header>
         <tr>
-          <th>Name</th>
+          <th>Service Name</th>
+          <th>Billing Cycle</th>
           <th>Status</th>
-          <th style="width: 110px;">Actions</th>
+          <th style="width: 110px; text-align: right;">Actions</th>
         </tr>
       </ng-template>
       <ng-template #body let-s>
         <tr>
-          <td style="font-weight: 600;">{{ s.name }}</td>
+          <td>
+            <span style="display: inline-flex; align-items: center; padding: 0.22rem 0.65rem; border-radius: 999px; background: #E0F2FE; color: #0369A1; font-size: 0.8rem; font-weight: 600;">
+              {{ s.name }}
+            </span>
+          </td>
+          <td style="text-transform: capitalize; color: var(--text-muted);">{{ (s.billing_cycle || 'yearly').replace('_', ' ') }}</td>
           <td>
             <p-tag
               [value]="s.is_active !== false ? 'Active' : 'Inactive'"
               [severity]="s.is_active !== false ? 'success' : 'danger'"
             ></p-tag>
           </td>
-          <td>
-            <div style="display: flex; gap: 0.25rem;">
+          <td style="text-align: right;">
+            <div style="display: inline-flex; gap: 0.25rem;">
               <p-button
-                icon="pi pi-eye"
+                icon="pi pi-pencil"
                 severity="secondary"
                 [text]="true"
                 [rounded]="true"
+                title="Edit Service"
                 (onClick)="openViewEditService(s)"
               ></p-button>
               <p-button
@@ -38,6 +54,7 @@
                 severity="danger"
                 [text]="true"
                 [rounded]="true"
+                title="Delete Service"
                 (onClick)="deleteService(s.id)"
               ></p-button>
             </div>
@@ -48,7 +65,7 @@
   </div>
 
   <p-dialog
-    [header]="editingServiceId ? 'View / Edit Service' : 'Add New Service'"
+    [header]="editingServiceId ? 'Edit Service' : 'Add Service'"
     [(visible)]="showServiceModal"
     [modal]="true"
     [style]="{ width: '28rem' }"
@@ -59,6 +76,19 @@
       <div style="display: flex; flex-direction: column; gap: 0.35rem;">
         <label for="sName" style="font-weight: 600; font-size: 0.875rem;">Service Name *</label>
         <input pInputText id="sName" [(ngModel)]="newService.name" name="sName" placeholder="e.g. Domain &amp; Hosting" required style="width: 100%;" />
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+        <label for="sCycle" style="font-weight: 600; font-size: 0.875rem;">Default Billing Cycle</label>
+        <p-select
+          inputId="sCycle"
+          [options]="cycleOptions"
+          [(ngModel)]="newService.billing_cycle"
+          name="sCycle"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          [style]="{ width: '100%' }"
+        ></p-select>
       </div>
       <div style="display: flex; flex-direction: column; gap: 0.35rem;">
         <label for="sActive" style="font-weight: 600; font-size: 0.875rem;">Status</label>

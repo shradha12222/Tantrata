@@ -1,15 +1,24 @@
 <section>
   <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h3>All Staff</h3>
-      <p-button label="Add Staff" icon="pi pi-plus" (onClick)="openStaffModal()"></p-button>
+    <div class="card-header">
+      <div>
+        <h3>Staff</h3>
+        <p class="card-sub">Manage team members and project assignees</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <div style="position: relative; display: inline-flex; align-items: center;">
+          <i class="pi pi-search" style="position: absolute; left: 0.75rem; font-size: 0.82rem; color: var(--text-muted); pointer-events: none;"></i>
+          <input pInputText [(ngModel)]="localSearch" placeholder="Search staff..." style="padding-left: 2.1rem; width: 220px; border-radius: 10px;" />
+        </div>
+        <p-button label="Add Staff" icon="pi pi-plus" (onClick)="openStaffModal()"></p-button>
+      </div>
     </div>
 
-    <div *ngIf="!staff.length" class="empty-state">
-      No staff members added yet. Click "Add Staff" to create one.
+    <div *ngIf="!filteredStaff.length" class="empty-state">
+      No staff members found. Click "Add Staff" to create one.
     </div>
 
-    <p-table *ngIf="staff.length" [value]="staff" [paginator]="staff.length > 10" [rows]="10"
+    <p-table *ngIf="filteredStaff.length" [value]="filteredStaff" [paginator]="filteredStaff.length > 10" [rows]="10"
       styleClass="p-datatable-sm p-datatable-striped">
       <ng-template #header>
         <tr>
@@ -36,7 +45,7 @@
           </td>
           <td>
             <div style="display: flex; gap: 0.25rem;">
-              <p-button icon="pi pi-eye" severity="secondary" [text]="true" [rounded]="true"
+              <p-button icon="pi pi-pencil" severity="secondary" [text]="true" [rounded]="true" title="Edit Staff"
                 (onClick)="openViewEditStaff(st)"></p-button>
               <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
                 (onClick)="deleteStaff(st.id)"></p-button>
