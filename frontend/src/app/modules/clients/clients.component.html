@@ -391,7 +391,7 @@
               No projects found for this client.
             </div>
 
-            <div *ngFor="let p of sortedClientProjects"
+           <div *ngFor="let p of sortedClientProjects"
                  style="display:flex;justify-content:space-between;align-items:center;padding:0.85rem 1.15rem;border:1px solid var(--border-color);border-radius:10px;background:#fff;">
               <div style="font-weight:700;color:var(--text-primary);font-size:0.98rem;">
                 {{ p.project_name || 'Untitled Project' }}
@@ -399,7 +399,7 @@
               <div style="display:flex;gap:0.5rem;flex-shrink:0;">
                 <p-button label="Add" icon="pi pi-plus" size="small" severity="success" (onClick)="openAddPaymentModal(p)"></p-button>
                 <p-button label="View" icon="pi pi-eye" size="small" severity="secondary" (onClick)="openProjectBillingDetail(p)"></p-button>
-                <p-button label="Edit" icon="pi pi-pencil" size="small" (onClick)="openBlankBillingEdit(p, true)"></p-button>
+                <p-button label="Edit" icon="pi pi-pencil" size="small" severity="secondary" (onClick)="openBlankBillingEdit(p, true)"></p-button>
               </div>
             </div>
 
