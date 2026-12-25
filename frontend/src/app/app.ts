@@ -16,6 +16,7 @@ import { ProjectsComponent } from './modules/projects/projects.component';
 import { StaffComponent } from './modules/staff/staff.component';
 import { BillingsComponent } from './modules/billings/billings.component';
 import { NotificationsComponent } from './modules/notifications/notifications.component';
+import { ActivityLogComponent } from './modules/activity-log/activity-log.component';
 
 @Component({
   selector: 'app-root',
@@ -36,6 +37,7 @@ import { NotificationsComponent } from './modules/notifications/notifications.co
     StaffComponent,
     BillingsComponent,
     NotificationsComponent,
+    ActivityLogComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -44,7 +46,7 @@ export class App implements OnInit {
   private api = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'dashboard' | 'clients' | 'services' | 'projects' | 'staff' | 'billings' | 'notifications' = 'dashboard';
+  activeTab: 'dashboard' | 'clients' | 'services' | 'projects' | 'staff' | 'billings' | 'notifications' | 'activity-log' = 'dashboard';
   sidebarCollapsed = false;
   mobileDrawerOpen = false;
   searchQuery = '';
@@ -59,6 +61,7 @@ export class App implements OnInit {
     { label: 'Staff', icon: 'pi pi-id-card', command: () => this.setTab('staff') },
     { label: 'Billing & Renewals', icon: 'pi pi-receipt', command: () => this.setTab('billings') },
     { label: 'Notifications & Reminders', icon: 'pi pi-bell', command: () => this.setTab('notifications') },
+    { label: 'Activity Log', icon: 'pi pi-history', command: () => this.setTab('activity-log') },
   ];
 
   get pageTitle(): string {
@@ -70,13 +73,14 @@ export class App implements OnInit {
       staff: 'Staff',
       billings: 'Billing & Renewals',
       notifications: 'Notifications & Reminders',
+      'activity-log': 'Activity Log',
     };
     return titles[this.activeTab];
   }
 
   ngOnInit(): void {
     const hash = window.location.hash.replace('#', '') as typeof this.activeTab;
-    const validTabs = ['dashboard', 'clients', 'services', 'projects', 'staff', 'billings', 'notifications'];
+    const validTabs = ['dashboard', 'clients', 'services', 'projects', 'staff', 'billings', 'notifications', 'activity-log'];
     if (validTabs.includes(hash)) {
       this.activeTab = hash;
     }
@@ -122,6 +126,7 @@ export class App implements OnInit {
       Staff: 'staff',
       'Billing & Renewals': 'billings',
       'Notifications & Reminders': 'notifications',
+      'Activity Log': 'activity-log',
     };
     this.sidebarItems = this.sidebarItems.map((item) => ({
       ...item,

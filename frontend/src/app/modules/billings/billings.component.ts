@@ -66,8 +66,16 @@ export class BillingsComponent implements OnInit {
   }
 
   markPaid(id: number): void {
+    const bill = this.billings.find((b: any) => b.id === id);
     this.api.markBillingPaid(id).subscribe({
-      next: () => this.loadAll(),
+      next: () => {
+        this.api.logActivity({
+          module: 'billing',
+          action_type: 'Payment Recorded',
+          description: `Marked bill #${id} (${bill?.domain_or_project || 'Service'}) as Paid (₹${Number(bill?.amount || 0).toFixed(2)})`,
+        });
+        this.loadAll();
+      },
     });
   }
 

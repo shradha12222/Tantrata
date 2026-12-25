@@ -1,10 +1,10 @@
 <section class="clients-wrap">
-  <!-- COMPACT CLIENTS LIST CARD -->
+  <!-- COMPACT CLIENTS LIST WITH INLINE COLLAPSIBLE DETAIL -->
   <div class="card clients-list-card">
     <div class="card-header">
       <div>
         <h3>Clients</h3>
-        <p class="card-sub">Select any client row to inspect details, projects, and billing</p>
+        <p class="card-sub">Select any client row to expand details, projects, and billing inline</p>
       </div>
       <div class="header-actions">
         <div class="search-input-wrap">
@@ -39,499 +39,476 @@
           </tr>
         </thead>
         <tbody>
-          <tr
-            *ngFor="let c of filteredClients"
-            class="client-row"
-            [class.selected]="selectedClientId === c.id"
-            (click)="selectClientRow(c)"
-          >
-            <td>
-              <div class="client-cell">
-                <span class="avatar">{{ getClientInitials(c.name) }}</span>
-                <span class="client-name">{{ c.name }}</span>
-              </div>
-            </td>
-            <td class="phone-cell">{{ c.phone || '-' }}</td>
-            <td class="text-right">
-              <span
-                class="due-amount"
-                [class.due-positive]="getClientDueAmount(c) > 0"
-                [class.due-zero]="getClientDueAmount(c) === 0"
-              >
-                &#8377;{{ getClientDueAmount(c) | number:'1.2-2' }}
-              </span>
-            </td>
-            <td class="text-right" (click)="$event.stopPropagation()">
-              <div class="row-actions">
-                <button
-                  type="button"
-                  class="icon-btn danger"
-                  title="Delete Client"
-                  (click)="deleteClient(c.id, $event)"
+          <ng-container *ngFor="let c of filteredClients">
+            <tr
+              class="client-row"
+              [class.selected]="selectedClientId === c.id"
+              (click)="selectClientRow(c)"
+            >
+              <td>
+                <div class="client-cell">
+                  <span class="avatar">{{ getClientInitials(c.name) }}</span>
+                  <span class="client-name">{{ c.name }}</span>
+                </div>
+              </td>
+              <td class="phone-cell">{{ c.phone || '-' }}</td>
+              <td class="text-right">
+                <span
+                  class="due-amount"
+                  [class.due-positive]="getClientDueAmount(c) > 0"
+                  [class.due-zero]="getClientDueAmount(c) === 0"
                 >
-                  <i class="pi pi-trash"></i>
-                </button>
-                <i
-                  class="pi chevron-indicator"
-                  [ngClass]="selectedClientId === c.id ? 'pi-chevron-down' : 'pi-chevron-right'"
-                  (click)="selectClientRow(c)"
-                ></i>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- SALESFORCE-STYLE CLIENT RECORD DETAIL PANEL -->
-  <div *ngIf="selectedClientId" class="card record-detail-card">
-    <div *ngIf="isLoadingDetail && !selectedClientHistory" class="empty-state">
-      <i class="pi pi-spin pi-spinner" style="margin-right: 0.4rem;"></i> Loading client record...
-    </div>
-
-    <ng-container *ngIf="selectedClientHistory">
-      <!-- Record Header -->
-      <div class="record-header">
-        <div class="record-identity">
-          <span class="avatar lg">{{ getClientInitials(selectedClientHistory.name) }}</span>
-          <div>
-            <div class="record-eyebrow">CLIENT RECORD</div>
-            <h2 class="record-title">{{ selectedClientHistory.name }}</h2>
-            <div class="record-subtitle">
-              <span *ngIf="selectedClientHistory.company_name">{{ selectedClientHistory.company_name }} &bull; </span>
-              <span>{{ selectedClientHistory.phone || 'No phone' }}</span>
-              <span *ngIf="selectedClientHistory.email"> &bull; {{ selectedClientHistory.email }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="record-summary-pills">
-          <div class="summary-pill">
-            <span class="pill-label">Total Cost</span>
-            <span class="pill-val">&#8377;{{ clientTotalQuoted | number:'1.2-2' }}</span>
-          </div>
-          <div class="summary-pill success">
-            <span class="pill-label">Paid</span>
-            <span class="pill-val">&#8377;{{ clientTotalPaid | number:'1.2-2' }}</span>
-          </div>
-          <div class="summary-pill" [class.danger]="clientTotalDue > 0" [class.success]="clientTotalDue === 0">
-            <span class="pill-label">Due</span>
-            <span class="pill-val">&#8377;{{ clientTotalDue | number:'1.2-2' }}</span>
-          </div>
-          <button type="button" class="icon-btn" title="Close record" (click)="closeClientDetail()">
-            <i class="pi pi-times"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Horizontal Tabs -->
-      <div class="record-tabs" role="tablist">
-        <button
-          type="button"
-          class="record-tab"
-          [class.active]="activeDetailTab === 'details'"
-          (click)="activeDetailTab = 'details'"
-        >
-          <i class="pi pi-user"></i>
-          <span>Client Details</span>
-        </button>
-        <button
-          type="button"
-          class="record-tab"
-          [class.active]="activeDetailTab === 'projects'"
-          (click)="activeDetailTab = 'projects'"
-        >
-          <i class="pi pi-folder"></i>
-          <span>Projects</span>
-          <span class="tab-count">{{ selectedClientHistory.projects?.length || 0 }}</span>
-        </button>
-        <button
-          type="button"
-          class="record-tab"
-          [class.active]="activeDetailTab === 'billing'"
-          (click)="activeDetailTab = 'billing'"
-        >
-          <i class="pi pi-receipt"></i>
-          <span>Billing</span>
-          <span class="tab-count">{{ selectedClientHistory.projects?.length || 0 }}</span>
-        </button>
-      </div>
-
-      <!-- =====================================================
-           TAB 1: CLIENT DETAILS
-           ===================================================== -->
-      <div *ngIf="activeDetailTab === 'details'" class="tab-panel">
-        <div class="panel-toolbar">
-          <h4>Client Information</h4>
-          <div class="toolbar-actions" *ngIf="!isEditingClientDetails">
-            <button type="button" class="btn-outline" (click)="startEditClientDetails()">
-              <i class="pi pi-pencil"></i>
-              <span>Edit</span>
-            </button>
-          </div>
-          <div class="toolbar-actions" *ngIf="isEditingClientDetails">
-            <button type="button" class="btn-outline" (click)="cancelEditClientDetails()" [disabled]="isSavingClientDetails">
-              Cancel
-            </button>
-            <button type="button" class="btn-primary" (click)="saveClientDetails()" [disabled]="isSavingClientDetails">
-              <i class="pi" [ngClass]="isSavingClientDetails ? 'pi-spin pi-spinner' : 'pi-check'"></i>
-              <span>{{ isSavingClientDetails ? 'Saving...' : 'Save' }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div *ngIf="clientDetailsError" class="form-error-banner" style="margin-bottom: 1rem;">
-          {{ clientDetailsError }}
-        </div>
-
-        <!-- Read-only Key-Value Two-Column Grid -->
-        <div *ngIf="!isEditingClientDetails" class="kv-grid">
-          <div class="kv-item">
-            <span class="kv-label">Client Name</span>
-            <span class="kv-value">{{ selectedClientHistory.name || '-' }}</span>
-          </div>
-          <div class="kv-item">
-            <span class="kv-label">Contact Person</span>
-            <span class="kv-value">{{ selectedClientHistory.contact_person || selectedClientHistory.name || '-' }}</span>
-          </div>
-          <div class="kv-item">
-            <span class="kv-label">Company Name</span>
-            <span class="kv-value">{{ selectedClientHistory.company_name || '-' }}</span>
-          </div>
-          <div class="kv-item">
-            <span class="kv-label">Phone Number</span>
-            <span class="kv-value">{{ selectedClientHistory.phone || '-' }}</span>
-          </div>
-          <div class="kv-item">
-            <span class="kv-label">Email Address</span>
-            <span class="kv-value">{{ selectedClientHistory.email || '-' }}</span>
-          </div>
-          <div class="kv-item">
-            <span class="kv-label">GST Number</span>
-            <span class="kv-value">{{ selectedClientHistory.gst_number || selectedClientHistory.gst || '-' }}</span>
-          </div>
-          <div class="kv-item kv-full">
-            <span class="kv-label">Notes</span>
-            <span class="kv-value">{{ selectedClientHistory.notes || 'No notes added.' }}</span>
-          </div>
-        </div>
-
-        <!-- Editable Two-Column Form -->
-        <div *ngIf="isEditingClientDetails" class="kv-grid edit-mode">
-          <div class="kv-field">
-            <label>Client Name *</label>
-            <input pInputText [(ngModel)]="clientDetailsForm.name" placeholder="Client Name" />
-          </div>
-          <div class="kv-field">
-            <label>Contact Person</label>
-            <input pInputText [(ngModel)]="clientDetailsForm.contact_person" placeholder="Contact Person" />
-          </div>
-          <div class="kv-field">
-            <label>Company Name</label>
-            <input pInputText [(ngModel)]="clientDetailsForm.company_name" placeholder="Company Name" />
-          </div>
-          <div class="kv-field">
-            <label>Phone Number (+91)</label>
-            <div class="phone-input-group">
-              <span class="phone-prefix">+91</span>
-              <input
-                pInputText
-                [(ngModel)]="clientDetailsForm.phone"
-                (input)="clientDetailsForm.phone = clientDetailsForm.phone.replace(/[^0-9]/g, '').slice(0, 10)"
-                maxlength="10"
-                placeholder="9876543210"
-              />
-            </div>
-          </div>
-          <div class="kv-field">
-            <label>Email Address</label>
-            <input pInputText type="email" [(ngModel)]="clientDetailsForm.email" placeholder="name@example.com" />
-          </div>
-          <div class="kv-field">
-            <label>GST Number</label>
-            <input
-              pInputText
-              [(ngModel)]="clientDetailsForm.gst_number"
-              (input)="clientDetailsForm.gst_number = clientDetailsForm.gst_number.toUpperCase()"
-              maxlength="15"
-              placeholder="22AAAAA0000A1Z5"
-            />
-          </div>
-          <div class="kv-field kv-full">
-            <label>Notes</label>
-            <textarea class="crm-textarea" rows="3" [(ngModel)]="clientDetailsForm.notes" placeholder="Optional notes..."></textarea>
-          </div>
-        </div>
-      </div>
-
-      <!-- =====================================================
-           TAB 2: PROJECTS (COLLAPSIBLE ACCORDION)
-           ===================================================== -->
-      <div *ngIf="activeDetailTab === 'projects'" class="tab-panel">
-        <div class="panel-toolbar">
-          <h4>Projects</h4>
-          <button type="button" class="btn-primary" (click)="openAddProjectModal()">
-            <i class="pi pi-plus"></i>
-            <span>Add Project</span>
-          </button>
-        </div>
-
-        <div *ngIf="!sortedClientProjects.length" class="empty-state">
-          No projects for this client yet. Click <strong>+ Add Project</strong> to create one.
-        </div>
-
-        <div *ngIf="sortedClientProjects.length" class="accordion-list">
-          <div *ngFor="let p of sortedClientProjects" class="accordion-item" [class.expanded]="expandedProjectAccordionId === p.id">
-            <!-- Collapsed Header -->
-            <div class="accordion-head" (click)="toggleProjectAccordion(p)">
-              <div class="acc-head-left">
-                <i class="pi acc-chevron" [ngClass]="expandedProjectAccordionId === p.id ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
-                <span class="acc-title">{{ p.project_name || ('Project #' + p.id) }}</span>
-                <span class="service-badge">{{ getProjectServiceType(p) }}</span>
-              </div>
-
-              <div class="acc-head-right" (click)="$event.stopPropagation()">
-                <span class="acc-date">Due: {{ formatDateDDMMMYYYY(p.end_date || p.due_date) }}</span>
-                <button type="button" class="icon-btn" title="Edit Project" (click)="startInlineEditProject(p, $event)">
-                  <i class="pi pi-pencil"></i>
-                </button>
-                <button type="button" class="icon-btn danger" title="Delete Project" (click)="deleteClientProject(p, $event)">
-                  <i class="pi pi-trash"></i>
-                </button>
-              </div>
-            </div>
-
-            <!-- Expanded Body (Read-only or Inline Edit) -->
-            <div *ngIf="expandedProjectAccordionId === p.id" class="accordion-body">
-              <ng-container *ngIf="inlineEditingProjectId !== p.id">
-                <div class="kv-grid compact">
-                  <div class="kv-item">
-                    <span class="kv-label">Project Name</span>
-                    <span class="kv-value">{{ p.project_name || '-' }}</span>
-                  </div>
-                  <div class="kv-item">
-                    <span class="kv-label">Service Name</span>
-                    <span class="kv-value"><span class="service-badge">{{ getProjectServiceType(p) }}</span></span>
-                  </div>
-                  <div class="kv-item">
-                    <span class="kv-label">Start Date</span>
-                    <span class="kv-value">{{ formatDateDDMMMYYYY(p.start_date) }}</span>
-                  </div>
-                  <div class="kv-item">
-                    <span class="kv-label">Due Date</span>
-                    <span class="kv-value">{{ formatDateDDMMMYYYY(p.end_date || p.due_date) }}</span>
-                  </div>
-                  <div class="kv-item">
-                    <span class="kv-label">Assign To</span>
-                    <span class="kv-value">{{ getProjectStaffName(p) }}</span>
-                  </div>
-                  <div class="kv-item kv-full">
-                    <span class="kv-label">Notes</span>
-                    <span class="kv-value">{{ p.project_notes || 'No notes added.' }}</span>
-                  </div>
-                </div>
-              </ng-container>
-
-              <ng-container *ngIf="inlineEditingProjectId === p.id">
-                <div class="kv-grid compact edit-mode">
-                  <div class="kv-field">
-                    <label>Project Name *</label>
-                    <input pInputText [(ngModel)]="inlineProjectForm.project_name" />
-                  </div>
-                  <div class="kv-field">
-                    <label>Service Name *</label>
-                    <select class="crm-select" [(ngModel)]="inlineProjectForm.service_id">
-                      <option [ngValue]="null">Select Service</option>
-                      <option *ngFor="let s of servicesList" [ngValue]="s.id">{{ s.name }}</option>
-                    </select>
-                  </div>
-                  <div class="kv-field">
-                    <label>Start Date</label>
-                    <input pInputText type="date" [(ngModel)]="inlineProjectForm.start_date" />
-                  </div>
-                  <div class="kv-field">
-                    <label>Due Date</label>
-                    <input pInputText type="date" [(ngModel)]="inlineProjectForm.end_date" />
-                  </div>
-                  <div class="kv-field">
-                    <label>Assign To</label>
-                    <select class="crm-select" [(ngModel)]="inlineProjectForm.staff_id">
-                      <option [ngValue]="null">Unassigned</option>
-                      <option *ngFor="let st of staffList" [ngValue]="st.id">{{ st.name }}</option>
-                    </select>
-                  </div>
-                  <div class="kv-field kv-full">
-                    <label>Notes</label>
-                    <textarea class="crm-textarea" rows="2" [(ngModel)]="inlineProjectForm.project_notes"></textarea>
-                  </div>
-                </div>
-                <div class="inline-edit-footer">
-                  <button type="button" class="btn-outline" (click)="cancelInlineEditProject()" [disabled]="isSavingProject">Cancel</button>
-                  <button type="button" class="btn-primary" (click)="saveInlineProject(p)" [disabled]="isSavingProject">
-                    {{ isSavingProject ? 'Saving...' : 'Save' }}
+                  &#8377;{{ getClientDueAmount(c) | number:'1.2-2' }}
+                </span>
+              </td>
+              <td class="text-right" (click)="$event.stopPropagation()">
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="icon-btn danger"
+                    title="Delete Client"
+                    (click)="deleteClient(c.id, $event)"
+                  >
+                    <i class="pi pi-trash"></i>
                   </button>
+                  <i
+                    class="pi chevron-indicator"
+                    [ngClass]="selectedClientId === c.id ? 'pi-chevron-down' : 'pi-chevron-right'"
+                    (click)="selectClientRow(c)"
+                  ></i>
                 </div>
-              </ng-container>
-            </div>
-          </div>
-        </div>
-      </div>
+              </td>
+            </tr>
 
-      <!-- =====================================================
-           TAB 3: BILLING
-           ===================================================== -->
-      <div *ngIf="activeDetailTab === 'billing'" class="tab-panel">
-        <div class="billing-toolbar">
-          <div class="search-input-wrap">
-            <i class="pi pi-search"></i>
-            <input
-              pInputText
-              [(ngModel)]="billingSearch"
-              placeholder="Search billing projects..."
-              class="search-compact"
-            />
-          </div>
+            <!-- INLINE SALESFORCE-STYLE COLLAPSIBLE CLIENT RECORD -->
+            <tr *ngIf="selectedClientId === c.id" class="inline-detail-row">
+              <td colspan="4" class="inline-detail-cell">
+                <div class="inline-record-panel">
+                  <div *ngIf="isLoadingDetail && !selectedClientHistory" class="empty-state">
+                    <i class="pi pi-spin pi-spinner" style="margin-right: 0.4rem;"></i> Loading client record...
+                  </div>
 
-          <div class="filter-pills">
-            <button
-              type="button"
-              class="filter-pill"
-              [class.active]="billingFrequencyFilter === 'all'"
-              (click)="billingFrequencyFilter = 'all'"
-            >All</button>
-            <button
-              type="button"
-              class="filter-pill"
-              [class.active]="billingFrequencyFilter === 'monthly'"
-              (click)="billingFrequencyFilter = 'monthly'"
-            >Monthly</button>
-            <button
-              type="button"
-              class="filter-pill"
-              [class.active]="billingFrequencyFilter === 'yearly'"
-              (click)="billingFrequencyFilter = 'yearly'"
-            >Yearly</button>
-            <button
-              type="button"
-              class="filter-pill"
-              [class.active]="billingFrequencyFilter === 'one_time'"
-              (click)="billingFrequencyFilter = 'one_time'"
-            >One Time</button>
-            <button
-              type="button"
-              class="filter-pill"
-              [class.active]="billingFrequencyFilter === 'custom'"
-              (click)="billingFrequencyFilter = 'custom'"
-            >Custom</button>
-          </div>
-        </div>
+                  <ng-container *ngIf="selectedClientHistory">
+                    <!-- Record Header -->
+                    <div class="record-header">
+                      <div class="record-identity">
+                        <span class="avatar lg">{{ getClientInitials(selectedClientHistory.name) }}</span>
+                        <div>
+                          <div class="record-eyebrow">CLIENT RECORD</div>
+                          <h2 class="record-title">{{ selectedClientHistory.name }}</h2>
+                          <div class="record-subtitle">
+                            <span *ngIf="selectedClientHistory.company_name">{{ selectedClientHistory.company_name }} &bull; </span>
+                            <span>{{ selectedClientHistory.phone || 'No phone' }}</span>
+                            <span *ngIf="selectedClientHistory.email"> &bull; {{ selectedClientHistory.email }}</span>
+                          </div>
+                        </div>
+                      </div>
 
-        <div *ngIf="!filteredBillingProjects.length" class="empty-state">
-          No billing records match the current filter.
-        </div>
+                      <div class="record-summary-pills">
+                        <div class="summary-pill">
+                          <span class="pill-label">Total Quoted</span>
+                          <span class="pill-val">&#8377;{{ clientTotalQuoted | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="summary-pill success">
+                          <span class="pill-label">Paid</span>
+                          <span class="pill-val">&#8377;{{ clientTotalPaid | number:'1.2-2' }}</span>
+                        </div>
+                        <div class="summary-pill" [class.danger]="clientTotalDue > 0" [class.success]="clientTotalDue === 0">
+                          <span class="pill-label">Remaining</span>
+                          <span class="pill-val">&#8377;{{ clientTotalDue | number:'1.2-2' }}</span>
+                        </div>
+                        <button type="button" class="icon-btn" title="Collapse" (click)="closeClientDetail()">
+                          <i class="pi pi-times"></i>
+                        </button>
+                      </div>
+                    </div>
 
-        <div *ngIf="filteredBillingProjects.length" class="billing-table-wrap">
-          <table class="crm-table billing-table">
-            <thead>
-              <tr>
-                <th>Project Name</th>
-                <th>Start Date</th>
-                <th>Due Date</th>
-                <th>Frequency</th>
-                <th>Total Cost</th>
-                <th>Remaining</th>
-                <th>Status</th>
-                <th class="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <ng-container *ngFor="let p of filteredBillingProjects">
-                <tr class="billing-row" [class.expanded]="expandedBillingProjectId === p.id">
-                  <td class="project-link-cell" (click)="toggleBillingHistory(p)">
-                    <i class="pi" [ngClass]="expandedBillingProjectId === p.id ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
-                    <span>{{ p.project_name || 'Untitled Project' }}</span>
-                  </td>
-                  <td>{{ formatDateDDMMMYYYY(p.start_date) }}</td>
-                  <td>{{ formatDateDDMMMYYYY(p.end_date || p.renewal_date) }}</td>
-                  <td>{{ getProjectFrequencyLabel(p) }}</td>
-                  <td class="font-bold">&#8377;{{ getProjectQuoted(p) | number:'1.2-2' }}</td>
-                  <td class="font-bold" [class.due-positive]="getProjectRemaining(p) > 0" [class.due-zero]="getProjectRemaining(p) === 0">
-                    &#8377;{{ getProjectRemaining(p) | number:'1.2-2' }}
-                  </td>
-                  <td>
-                    <span class="status-badge" [ngClass]="getStatusBadgeClass(getProjectBillingStatus(p))">
-                      {{ getProjectBillingStatus(p) }}
-                    </span>
-                  </td>
-                  <td class="text-right">
-                    <div class="row-actions">
-                      <button type="button" class="icon-btn" title="Edit Billing" (click)="openEditBillingModal(p, $event)">
-                        <i class="pi pi-pencil"></i>
+                    <!-- Horizontal Tabs -->
+                    <div class="record-tabs" role="tablist">
+                      <button
+                        type="button"
+                        class="record-tab"
+                        [class.active]="activeDetailTab === 'details'"
+                        (click)="activeDetailTab = 'details'"
+                      >
+                        <i class="pi pi-user"></i>
+                        <span>Client Details</span>
                       </button>
-                      <button type="button" class="icon-btn success" title="Add Payment" (click)="openAddPaymentModal(p, $event)">
-                        <i class="pi pi-plus"></i>
+                      <button
+                        type="button"
+                        class="record-tab"
+                        [class.active]="activeDetailTab === 'projects'"
+                        (click)="activeDetailTab = 'projects'"
+                      >
+                        <i class="pi pi-folder"></i>
+                        <span>Projects</span>
+                        <span class="tab-count">{{ selectedClientHistory.projects?.length || 0 }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="record-tab"
+                        [class.active]="activeDetailTab === 'billing'"
+                        (click)="activeDetailTab = 'billing'"
+                      >
+                        <i class="pi pi-receipt"></i>
+                        <span>Billing</span>
+                        <span class="tab-count">{{ selectedClientHistory.projects?.length || 0 }}</span>
                       </button>
                     </div>
-                  </td>
-                </tr>
 
-                <!-- PAYMENT HISTORY ACCORDION -->
-                <tr *ngIf="expandedBillingProjectId === p.id" class="history-row">
-                  <td colspan="8">
-                    <div class="history-panel">
-                      <div class="history-header">
-                        <span>Payment History &mdash; {{ p.project_name }}</span>
-                        <button type="button" class="btn-outline sm" (click)="openAddPaymentModal(p, $event)">
-                          <i class="pi pi-plus"></i> Add Payment
+                    <!-- TAB 1: CLIENT DETAILS -->
+                    <div *ngIf="activeDetailTab === 'details'" class="tab-panel">
+                      <div class="panel-toolbar">
+                        <h4>Client Information</h4>
+                        <div class="toolbar-actions" *ngIf="!isEditingClientDetails">
+                          <button type="button" class="btn-outline" (click)="startEditClientDetails()">
+                            <i class="pi pi-pencil"></i>
+                            <span>Edit</span>
+                          </button>
+                        </div>
+                        <div class="toolbar-actions" *ngIf="isEditingClientDetails">
+                          <button type="button" class="btn-outline" (click)="cancelEditClientDetails()" [disabled]="isSavingClientDetails">
+                            Cancel
+                          </button>
+                          <button type="button" class="btn-primary" (click)="saveClientDetails()" [disabled]="isSavingClientDetails">
+                            <i class="pi" [ngClass]="isSavingClientDetails ? 'pi-spin pi-spinner' : 'pi-check'"></i>
+                            <span>{{ isSavingClientDetails ? 'Saving...' : 'Save' }}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div *ngIf="clientDetailsError" class="form-error-banner" style="margin-bottom: 1rem;">
+                        {{ clientDetailsError }}
+                      </div>
+
+                      <div *ngIf="!isEditingClientDetails" class="kv-grid">
+                        <div class="kv-item">
+                          <span class="kv-label">Client Name</span>
+                          <span class="kv-value">{{ selectedClientHistory.name || '-' }}</span>
+                        </div>
+                        <div class="kv-item">
+                          <span class="kv-label">Contact Person</span>
+                          <span class="kv-value">{{ selectedClientHistory.contact_person || selectedClientHistory.name || '-' }}</span>
+                        </div>
+                        <div class="kv-item">
+                          <span class="kv-label">Company Name</span>
+                          <span class="kv-value">{{ selectedClientHistory.company_name || '-' }}</span>
+                        </div>
+                        <div class="kv-item">
+                          <span class="kv-label">Phone Number</span>
+                          <span class="kv-value">{{ selectedClientHistory.phone || '-' }}</span>
+                        </div>
+                        <div class="kv-item">
+                          <span class="kv-label">Email Address</span>
+                          <span class="kv-value">{{ selectedClientHistory.email || '-' }}</span>
+                        </div>
+                        <div class="kv-item">
+                          <span class="kv-label">GST Number</span>
+                          <span class="kv-value">{{ selectedClientHistory.gst_number || selectedClientHistory.gst || '-' }}</span>
+                        </div>
+                        <div class="kv-item kv-full">
+                          <span class="kv-label">Notes</span>
+                          <span class="kv-value">{{ selectedClientHistory.notes || 'No notes added.' }}</span>
+                        </div>
+                      </div>
+
+                      <div *ngIf="isEditingClientDetails" class="kv-grid edit-mode">
+                        <div class="kv-field">
+                          <label>Client Name *</label>
+                          <input pInputText [(ngModel)]="clientDetailsForm.name" placeholder="Client Name" />
+                        </div>
+                        <div class="kv-field">
+                          <label>Contact Person</label>
+                          <input pInputText [(ngModel)]="clientDetailsForm.contact_person" placeholder="Contact Person" />
+                        </div>
+                        <div class="kv-field">
+                          <label>Company Name</label>
+                          <input pInputText [(ngModel)]="clientDetailsForm.company_name" placeholder="Company Name" />
+                        </div>
+                        <div class="kv-field">
+                          <label>Phone Number (+91)</label>
+                          <div class="phone-input-group">
+                            <span class="phone-prefix">+91</span>
+                            <input
+                              pInputText
+                              [(ngModel)]="clientDetailsForm.phone"
+                              (input)="clientDetailsForm.phone = clientDetailsForm.phone.replace(/[^0-9]/g, '').slice(0, 10)"
+                              maxlength="10"
+                              placeholder="9876543210"
+                            />
+                          </div>
+                        </div>
+                        <div class="kv-field">
+                          <label>Email Address</label>
+                          <input pInputText type="email" [(ngModel)]="clientDetailsForm.email" placeholder="name@example.com" />
+                        </div>
+                        <div class="kv-field">
+                          <label>GST Number</label>
+                          <input
+                            pInputText
+                            [(ngModel)]="clientDetailsForm.gst_number"
+                            (input)="clientDetailsForm.gst_number = clientDetailsForm.gst_number.toUpperCase()"
+                            maxlength="15"
+                            placeholder="22AAAAA0000A1Z5"
+                          />
+                        </div>
+                        <div class="kv-field kv-full">
+                          <label>Notes</label>
+                          <textarea class="crm-textarea" rows="3" [(ngModel)]="clientDetailsForm.notes" placeholder="Optional notes..."></textarea>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- TAB 2: PROJECTS -->
+                    <div *ngIf="activeDetailTab === 'projects'" class="tab-panel">
+                      <div class="panel-toolbar">
+                        <h4>Projects</h4>
+                        <button type="button" class="btn-primary" (click)="openAddProjectModal()">
+                          <i class="pi pi-plus"></i>
+                          <span>Add Project</span>
                         </button>
                       </div>
 
-                      <div *ngIf="!getBillingsForProject(p).length" class="history-empty">
-                        No payments recorded yet for this project.
+                      <div *ngIf="!sortedClientProjects.length" class="empty-state">
+                        No projects for this client yet. Click <strong>+ Add Project</strong> to create one.
                       </div>
 
-                      <div *ngIf="getBillingsForProject(p).length" class="history-table-wrap">
-                        <table class="history-table">
+                      <div *ngIf="sortedClientProjects.length" class="accordion-list">
+                        <div *ngFor="let p of sortedClientProjects" class="accordion-item" [class.expanded]="expandedProjectAccordionId === p.id">
+                          <div class="accordion-head" (click)="toggleProjectAccordion(p)">
+                            <div class="acc-head-left">
+                              <i class="pi acc-chevron" [ngClass]="expandedProjectAccordionId === p.id ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                              <span class="acc-title">{{ p.project_name || ('Project #' + p.id) }}</span>
+                              <span class="service-badge">{{ getProjectServiceType(p) }}</span>
+                            </div>
+
+                            <div class="acc-head-right" (click)="$event.stopPropagation()">
+                              <span class="acc-date">Due: {{ formatDateDDMMMYYYY(p.end_date || p.due_date) }}</span>
+                              <button type="button" class="icon-btn" title="Edit Project" (click)="startInlineEditProject(p, $event)">
+                                <i class="pi pi-pencil"></i>
+                              </button>
+                              <button type="button" class="icon-btn danger" title="Delete Project" (click)="deleteClientProject(p, $event)">
+                                <i class="pi pi-trash"></i>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div *ngIf="expandedProjectAccordionId === p.id" class="accordion-body">
+                            <ng-container *ngIf="inlineEditingProjectId !== p.id">
+                              <div class="kv-grid compact">
+                                <div class="kv-item">
+                                  <span class="kv-label">Project Name</span>
+                                  <span class="kv-value">{{ p.project_name || '-' }}</span>
+                                </div>
+                                <div class="kv-item">
+                                  <span class="kv-label">Service Name</span>
+                                  <span class="kv-value"><span class="service-badge">{{ getProjectServiceType(p) }}</span></span>
+                                </div>
+                                <div class="kv-item">
+                                  <span class="kv-label">Start Date</span>
+                                  <span class="kv-value">{{ formatDateDDMMMYYYY(p.start_date) }}</span>
+                                </div>
+                                <div class="kv-item">
+                                  <span class="kv-label">Due Date</span>
+                                  <span class="kv-value">{{ formatDateDDMMMYYYY(p.end_date || p.due_date) }}</span>
+                                </div>
+                                <div class="kv-item">
+                                  <span class="kv-label">Assign To</span>
+                                  <span class="kv-value">{{ getProjectStaffName(p) }}</span>
+                                </div>
+                                <div class="kv-item kv-full">
+                                  <span class="kv-label">Notes</span>
+                                  <span class="kv-value">{{ p.project_notes || 'No notes added.' }}</span>
+                                </div>
+                              </div>
+                            </ng-container>
+
+                            <ng-container *ngIf="inlineEditingProjectId === p.id">
+                              <div class="kv-grid compact edit-mode">
+                                <div class="kv-field">
+                                  <label>Project Name *</label>
+                                  <input pInputText [(ngModel)]="inlineProjectForm.project_name" />
+                                </div>
+                                <div class="kv-field">
+                                  <label>Service Name *</label>
+                                  <select class="crm-select" [(ngModel)]="inlineProjectForm.service_id">
+                                    <option [ngValue]="null">Select Service</option>
+                                    <option *ngFor="let s of servicesList" [ngValue]="s.id">{{ s.name }}</option>
+                                  </select>
+                                </div>
+                                <div class="kv-field">
+                                  <label>Start Date</label>
+                                  <input pInputText type="date" [(ngModel)]="inlineProjectForm.start_date" />
+                                </div>
+                                <div class="kv-field">
+                                  <label>Due Date</label>
+                                  <input pInputText type="date" [(ngModel)]="inlineProjectForm.end_date" />
+                                </div>
+                                <div class="kv-field">
+                                  <label>Assign To</label>
+                                  <select class="crm-select" [(ngModel)]="inlineProjectForm.staff_id">
+                                    <option [ngValue]="null">Unassigned</option>
+                                    <option *ngFor="let st of staffList" [ngValue]="st.id">{{ st.name }}</option>
+                                  </select>
+                                </div>
+                                <div class="kv-field kv-full">
+                                  <label>Notes</label>
+                                  <textarea class="crm-textarea" rows="2" [(ngModel)]="inlineProjectForm.project_notes"></textarea>
+                                </div>
+                              </div>
+                              <div class="inline-edit-footer">
+                                <button type="button" class="btn-outline" (click)="cancelInlineEditProject()" [disabled]="isSavingProject">Cancel</button>
+                                <button type="button" class="btn-primary" (click)="saveInlineProject(p)" [disabled]="isSavingProject">
+                                  {{ isSavingProject ? 'Saving...' : 'Save' }}
+                                </button>
+                              </div>
+                            </ng-container>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- TAB 3: BILLING -->
+                    <div *ngIf="activeDetailTab === 'billing'" class="tab-panel">
+                      <div class="billing-toolbar">
+                        <div class="search-input-wrap">
+                          <i class="pi pi-search"></i>
+                          <input
+                            pInputText
+                            [(ngModel)]="billingSearch"
+                            placeholder="Search billing projects..."
+                            class="search-compact"
+                          />
+                        </div>
+
+                        <div class="filter-pills">
+                          <button type="button" class="filter-pill" [class.active]="billingFrequencyFilter === 'all'" (click)="billingFrequencyFilter = 'all'">All</button>
+                          <button type="button" class="filter-pill" [class.active]="billingFrequencyFilter === 'monthly'" (click)="billingFrequencyFilter = 'monthly'">Monthly</button>
+                          <button type="button" class="filter-pill" [class.active]="billingFrequencyFilter === 'yearly'" (click)="billingFrequencyFilter = 'yearly'">Yearly</button>
+                          <button type="button" class="filter-pill" [class.active]="billingFrequencyFilter === 'one_time'" (click)="billingFrequencyFilter = 'one_time'">One Time</button>
+                          <button type="button" class="filter-pill" [class.active]="billingFrequencyFilter === 'custom'" (click)="billingFrequencyFilter = 'custom'">Custom</button>
+                        </div>
+                      </div>
+
+                      <div *ngIf="!filteredBillingProjects.length" class="empty-state">
+                        No billing records match the current filter.
+                      </div>
+
+                      <div *ngIf="filteredBillingProjects.length" class="billing-table-wrap">
+                        <table class="crm-table billing-table">
                           <thead>
                             <tr>
-                              <th>Payment Date</th>
-                              <th>Amount</th>
-                              <th>Status</th>
+                              <th>Project Name</th>
+                              <th>Start Date</th>
+                              <th>Due Date</th>
                               <th>Frequency</th>
-                              <th>Notes / Transaction ID</th>
-                              <th class="text-right">Edit</th>
+                              <th>Total Quoted</th>
+                              <th class="text-right">Actions</th>
                             </tr>
                           </thead>
                           <tbody>
-                            <tr *ngFor="let b of getBillingsForProject(p)">
-                              <td>{{ formatDateDDMMMYYYY(b.paid_at || b.billing_date) }}</td>
-                              <td class="font-bold">&#8377;{{ (b.amount || 0) | number:'1.2-2' }}</td>
-                              <td>
-                                <span class="status-badge" [ngClass]="getStatusBadgeClass(b.status)">
-                                  {{ b.status | titlecase }}
-                                </span>
-                              </td>
-                              <td>{{ getFrequencyLabel(b.frequency || getProjectFrequency(p)) }}</td>
-                              <td>{{ b.notes || '-' }}</td>
-                              <td class="text-right">
-                                <button type="button" class="icon-btn" title="Edit Payment" (click)="openEditPaymentEntry(b, p, $event)">
-                                  <i class="pi pi-pencil"></i>
-                                </button>
-                              </td>
-                            </tr>
+                            <ng-container *ngFor="let p of filteredBillingProjects">
+                              <tr class="billing-row" [class.expanded]="expandedBillingProjectId === p.id" (click)="toggleBillingHistory(p)">
+                                <td class="project-link-cell">
+                                  <i class="pi" [ngClass]="expandedBillingProjectId === p.id ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                                  <span>{{ p.project_name || 'Untitled Project' }}</span>
+                                </td>
+                                <td>{{ formatDateDDMMMYYYY(p.start_date) }}</td>
+                                <td>{{ formatDateDDMMMYYYY(p.end_date || p.renewal_date) }}</td>
+                                <td>{{ getProjectFrequencyLabel(p) }}</td>
+                                <td class="font-bold">&#8377;{{ getProjectQuoted(p) | number:'1.2-2' }}</td>
+                                <td class="text-right" (click)="$event.stopPropagation()">
+                                  <div class="row-actions">
+                                    <button type="button" class="icon-btn" title="Edit Billing" (click)="openEditBillingModal(p, $event)">
+                                      <i class="pi pi-pencil"></i>
+                                    </button>
+                                    <button type="button" class="icon-btn success" title="Add Payment" (click)="openAddPaymentModal(p, $event)">
+                                      <i class="pi pi-plus"></i>
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+
+                              <!-- COLLAPSIBLE PAYMENT HISTORY -->
+                              <tr *ngIf="expandedBillingProjectId === p.id" class="history-row">
+                                <td colspan="6">
+                                  <div class="history-panel">
+                                    <div class="history-header">
+                                      <div class="history-summary-line">
+                                        <span>Payment History &mdash; {{ p.project_name }}</span>
+                                        <span class="balance-chip">
+                                          Quoted: &#8377;{{ getProjectQuoted(p) | number:'1.2-2' }}
+                                          &bull; Paid: <strong style="color: var(--color-success);">&#8377;{{ getProjectPaid(p) | number:'1.2-2' }}</strong>
+                                          &bull; Remaining:
+                                          <strong [style.color]="getProjectRemaining(p) > 0 ? 'var(--color-danger)' : 'var(--color-success)'">
+                                            &#8377;{{ getProjectRemaining(p) | number:'1.2-2' }}
+                                          </strong>
+                                        </span>
+                                      </div>
+                                      <button type="button" class="btn-outline sm" (click)="openAddPaymentModal(p, $event)">
+                                        <i class="pi pi-plus"></i> Add Payment
+                                      </button>
+                                    </div>
+
+                                    <!-- Missed / Unpaid Months Warning (Monthly Frequency) -->
+                                    <div *ngIf="getMissedMonthlyLabels(p).length" class="missed-months-banner">
+                                      <i class="pi pi-exclamation-triangle"></i>
+                                      <span>Missed / Unpaid: <strong>{{ getMissedMonthlyLabels(p).join(', ') }}</strong></span>
+                                    </div>
+
+                                    <div *ngIf="!getBillingsForProject(p).length" class="history-empty">
+                                      No payments recorded yet for this project.
+                                    </div>
+
+                                    <div *ngIf="getBillingsForProject(p).length" class="history-table-wrap">
+                                      <table class="history-table">
+                                        <thead>
+                                          <tr>
+                                            <th>Payment Date</th>
+                                            <th>Amount</th>
+                                            <th>Frequency</th>
+                                            <th>Billing Cycle / Notes</th>
+                                            <th class="text-right">Edit</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr *ngFor="let b of getBillingsForProject(p)">
+                                            <td>{{ formatDateDDMMMYYYY(b.paid_at || b.billing_date) }}</td>
+                                            <td class="font-bold">&#8377;{{ (b.amount || 0) | number:'1.2-2' }}</td>
+                                            <td>{{ getFrequencyLabel(b.frequency || getProjectFrequency(p)) }}</td>
+                                            <td>
+                                              <div class="notes-with-tag">
+                                                <ng-container *ngIf="getPaymentMonthInfo(b, p) as mInfo">
+                                                  <span class="month-tag" [class.late]="mInfo.isLate">{{ mInfo.label }}</span>
+                                                </ng-container>
+                                                <span>{{ b.notes || '-' }}</span>
+                                              </div>
+                                            </td>
+                                            <td class="text-right">
+                                              <button type="button" class="icon-btn" title="Edit Payment" (click)="openEditPaymentEntry(b, p, $event)">
+                                                <i class="pi pi-pencil"></i>
+                                              </button>
+                                            </td>
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            </ng-container>
                           </tbody>
                         </table>
                       </div>
                     </div>
-                  </td>
-                </tr>
-              </ng-container>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </ng-container>
+                  </ng-container>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <!-- ADD / EDIT CLIENT MODAL -->
@@ -636,7 +613,7 @@
           <input pInputText type="date" [(ngModel)]="projectForm.start_date" />
         </div>
         <div class="kv-field">
-          <label>End Date</label>
+          <label>Due Date</label>
           <input pInputText type="date" [(ngModel)]="projectForm.end_date" />
         </div>
         <div class="kv-field kv-full">
@@ -660,27 +637,15 @@
     [appendTo]="'body'"
     [draggable]="false"
     [resizable]="false"
-    [style]="{ width: '540px', maxWidth: '95vw' }"
+    [style]="{ width: '520px', maxWidth: '95vw' }"
     header="Edit Billing"
   >
     <div *ngIf="editingBillingProject" class="modal-form">
       <div class="modal-subtitle">Project: <strong>{{ editingBillingProject.project_name || 'Project' }}</strong></div>
       <div class="modal-grid">
         <div class="kv-field">
-          <label>Total Cost (&#8377;)</label>
+          <label>Total Quoted (&#8377;)</label>
           <input pInputText type="number" [(ngModel)]="billingEditForm.total_price_quoted" placeholder="0.00" />
-        </div>
-        <div class="kv-field">
-          <label>Payment Amount (&#8377;)</label>
-          <input pInputText type="number" [(ngModel)]="billingEditForm.amount" placeholder="Optional payment now" />
-        </div>
-        <div class="kv-field">
-          <label>Status</label>
-          <select class="crm-select" [(ngModel)]="billingEditForm.status">
-            <option value="Partial Paid">Partial Paid</option>
-            <option value="Full Paid">Full Paid</option>
-            <option value="Advance">Advance</option>
-          </select>
         </div>
         <div class="kv-field">
           <label>Frequency</label>
@@ -712,7 +677,7 @@
     </ng-template>
   </p-dialog>
 
-  <!-- ADD / EDIT PAYMENT MODAL -->
+  <!-- ADD / EDIT PAYMENT MODAL (NO STATUS DROPDOWN) -->
   <p-dialog
     [visible]="!!editingPaymentEntry"
     (visibleChange)="!($event) && (editingPaymentEntry = null)"
@@ -731,14 +696,6 @@
           <input pInputText type="number" [(ngModel)]="paymentEntryForm.amount" placeholder="Enter amount" />
         </div>
         <div class="kv-field">
-          <label>Status</label>
-          <select class="crm-select" [(ngModel)]="paymentEntryForm.status">
-            <option value="Partial Paid">Partial Paid</option>
-            <option value="Full Paid">Full Paid</option>
-            <option value="Advance">Advance</option>
-          </select>
-        </div>
-        <div class="kv-field">
           <label>Frequency</label>
           <select class="crm-select" [(ngModel)]="paymentEntryForm.frequency" (ngModelChange)="onPaymentStartDateChange()">
             <option value="one_time">One Time</option>
@@ -751,7 +708,7 @@
           <label>Payment Start Date</label>
           <input pInputText type="date" [(ngModel)]="paymentEntryForm.billing_date" (ngModelChange)="onPaymentStartDateChange()" />
         </div>
-        <div class="kv-field kv-full">
+        <div class="kv-field">
           <label>Due Date</label>
           <input pInputText type="date" [(ngModel)]="paymentEntryForm.renewal_date" />
         </div>

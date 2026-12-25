@@ -1,0 +1,77 @@
+<section class="activity-wrap">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Activity Log</h3>
+        <p class="card-sub">Audit trail of all client, project, billing, payment, staff, and service updates</p>
+      </div>
+
+      <div class="activity-filters">
+        <div class="search-input-wrap">
+          <i class="pi pi-search"></i>
+          <input
+            pInputText
+            [(ngModel)]="localSearch"
+            (ngModelChange)="loadLogs()"
+            placeholder="Search activity..."
+            class="search-compact"
+          />
+        </div>
+
+        <select class="filter-select" [(ngModel)]="moduleFilter" (ngModelChange)="loadLogs()">
+          <option *ngFor="let m of modules" [value]="m.value">{{ m.label }}</option>
+        </select>
+
+        <input pInputText type="date" class="date-input" [(ngModel)]="dateFilter" (ngModelChange)="loadLogs()" />
+
+        <button
+          *ngIf="localSearch || moduleFilter !== 'all' || dateFilter"
+          type="button"
+          class="btn-clear"
+          (click)="clearFilters()"
+        >
+          Clear
+        </button>
+
+        <button type="button" class="btn-refresh" (click)="loadLogs()" title="Refresh">
+          <i class="pi pi-refresh"></i>
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading && !logs.length" class="empty-state">
+      <i class="pi pi-spin pi-spinner" style="margin-right: 0.4rem;"></i> Loading activity log...
+    </div>
+
+    <div *ngIf="!isLoading && !filteredLogs.length" class="empty-state">
+      No activity recorded yet for the selected filters.
+    </div>
+
+    <div *ngIf="filteredLogs.length" class="table-wrap">
+      <table class="crm-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Module</th>
+            <th>Action</th>
+            <th>User</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let log of filteredLogs">
+            <td class="time-cell">{{ log.created_at | date:'dd/MMM/yyyy, hh:mm a' }}</td>
+            <td><span class="module-badge">{{ log.module | titlecase }}</span></td>
+            <td>
+              <span class="action-badge" [ngClass]="getActionBadgeClass(log.action_type)">
+                {{ log.action_type }}
+              </span>
+            </td>
+            <td class="actor-cell">{{ log.actor || 'Admin' }}</td>
+            <td class="desc-cell">{{ log.description }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

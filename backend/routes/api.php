@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\DashboardController;
@@ -41,3 +42,7 @@ Route::patch('/notifications/mark-all-read', [NotificationController::class, 'ma
 Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
 Route::get('/reminder-settings', [NotificationController::class, 'settings']);
 Route::put('/reminder-settings', [NotificationController::class, 'updateSettings']);
+
+// Activity Log
+Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+Route::post('/activity-logs', [ActivityLogController::class, 'store']);

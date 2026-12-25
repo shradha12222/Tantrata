@@ -99,6 +99,11 @@ export class ServicesComponent implements OnInit {
       next: () => {
         this.isSubmitting = false;
         this.showServiceModal = false;
+        this.api.logActivity({
+          module: 'services',
+          action_type: this.editingServiceId ? 'Service Updated' : 'Service Added',
+          description: `${this.editingServiceId ? 'Updated' : 'Added'} service "${this.newService.name}"`,
+        });
         this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingServiceId ? 'Service updated' : 'Service created' });
         this.loadServices();
       },
@@ -116,8 +121,14 @@ export class ServicesComponent implements OnInit {
   }
 
   private confirmDeleteService(id: number): void {
+    const target = this.services?.find((s: any) => s.id === id);
     this.api.deleteService(id).subscribe({
       next: () => {
+        this.api.logActivity({
+          module: 'services',
+          action_type: 'Service Deleted',
+          description: `Deleted service "${target?.name || '#' + id}"`,
+        });
         this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Service deleted' });
         this.loadServices();
       },

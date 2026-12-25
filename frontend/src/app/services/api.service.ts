@@ -181,4 +181,26 @@ export class ApiService {
   updateReminderSettings(settings: any[]): Observable<any[]> {
     return this.http.put<any[]>(`${this.baseUrl}/reminder-settings`, { settings });
   }
+
+  // Activity Log
+  getActivityLogs(params: Record<string, string> = {}): Observable<any[]> {
+    const query = new URLSearchParams(params).toString();
+    const url = query ? `${this.baseUrl}/activity-logs?${query}` : `${this.baseUrl}/activity-logs`;
+    return this.http.get<any[]>(url);
+  }
+
+  logActivity(entry: {
+    module: string;
+    action_type: string;
+    description: string;
+    actor?: string;
+    meta?: any;
+  }): void {
+    this.http
+      .post(`${this.baseUrl}/activity-logs`, {
+        actor: 'Admin',
+        ...entry,
+      })
+      .subscribe({ error: () => {} });
+  }
 }

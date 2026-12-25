@@ -141,6 +141,11 @@ export class StaffComponent implements OnInit {
       next: () => {
         this.isSubmitting = false;
         this.showStaffModal = false;
+        this.api.logActivity({
+          module: 'staff',
+          action_type: this.editingStaffId ? 'Staff Updated' : 'Staff Added',
+          description: `${this.editingStaffId ? 'Updated' : 'Added'} staff member "${payload.name}" (${payload.role})`,
+        });
         this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingStaffId ? 'Staff updated' : 'Staff created' });
         this.loadStaff();
       },
@@ -156,6 +161,11 @@ export class StaffComponent implements OnInit {
     }
     this.api.deleteStaff(id).subscribe({
       next: () => {
+        this.api.logActivity({
+          module: 'staff',
+          action_type: 'Staff Deleted',
+          description: `Deleted staff member ${label}`,
+        });
         this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Staff deleted' });
         this.loadStaff();
       },

@@ -537,6 +537,11 @@ export class ProjectsComponent implements OnInit {
         }
         this.isSubmitting = false;
         this.showProjectModal = false;
+        this.api.logActivity({
+          module: 'projects',
+          action_type: this.editingProjectId ? 'Project Updated' : 'Project Added',
+          description: `${this.editingProjectId ? 'Updated' : 'Added'} project "${this.newProject.project_name || '#' + (this.editingProjectId || '')}"`,
+        });
         this.messageService.add({ severity: 'success', summary: 'Saved', detail: this.editingProjectId ? 'Project updated' : 'Project created' });
         this.loadAll();
         this.cdr.markForCheck();
@@ -549,8 +554,14 @@ export class ProjectsComponent implements OnInit {
   }
 
   deleteProject(id: number): void {
+    const target = this.projects?.find((p: any) => p.id === id);
     this.api.deleteProject(id).subscribe({
       next: () => {
+        this.api.logActivity({
+          module: 'projects',
+          action_type: 'Project Deleted',
+          description: `Deleted project "${target?.project_name || '#' + id}"`,
+        });
         this.messageService.add({ severity: 'info', summary: 'Deleted', detail: 'Project deleted' });
         this.loadAll();
       },
