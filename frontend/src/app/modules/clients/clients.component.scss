@@ -267,6 +267,29 @@
   color: var(--color-warning);
 }
 
+.date-with-auto,
+.label-with-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.auto-date-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: help;
+}
+
 .record-header {
   padding: 1.25rem 1.4rem;
   display: flex;

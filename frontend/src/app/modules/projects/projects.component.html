@@ -72,7 +72,7 @@
           <th>Outstanding</th>
           <th>Payment Type</th>
           <th>Payment Mode</th>
-          <th pFrozenColumn alignFrozen="right" style="width: 165px;">Actions</th>
+          <th pFrozenColumn alignFrozen="right" style="width: 130px;">Actions</th>
         </tr>
       </ng-template>
       <ng-template #body let-p>
@@ -100,20 +100,13 @@
           </td>
           <td>{{ p.staff?.name || '-' }}</td>
           <td><p-tag [value]="p.payment_plan" severity="info" [rounded]="true"></p-tag></td>
-          <td style="font-weight: 700;" class="text-primary-ink">₹{{ (p.total_price_quoted || p.price) | number:'1.2-2' }}</td>
-          <td style="font-weight: 700;" class="text-success-ink">₹{{ (p.price || 0) | number:'1.2-2' }}</td>
-          <td style="font-weight: 700;" class="text-danger-ink">₹{{ ((p.total_price_quoted || p.price || 0) - (p.price || 0)) > 0 ? ((p.total_price_quoted || p.price || 0) - (p.price || 0)) : 0 | number:'1.2-2' }}</td>
+          <td style="font-weight: 700;" class="text-primary-ink">₹{{ getProjectQuoted(p) | number:'1.2-2' }}</td>
+          <td style="font-weight: 700;" class="text-success-ink">₹{{ getProjectCollected(p) | number:'1.2-2' }}</td>
+          <td style="font-weight: 700;" class="text-danger-ink">₹{{ getProjectOutstanding(p) | number:'1.2-2' }}</td>
           <td>{{ p.payment_type || '-' }}</td>
           <td>{{ p.payment_mode || '-' }}</td>
           <td pFrozenColumn alignFrozen="right">
             <div style="display: flex; gap: 0.25rem;">
-              <p-button
-                icon="pi pi-list"
-                severity="info"
-                [text]="true"
-                [rounded]="true"
-                (onClick)="openProjectServices(p)"
-              ></p-button>
               <p-button
                 icon="pi pi-bell"
                 severity="warn"
@@ -670,7 +663,7 @@
             <th>Outstanding</th>
             <th>Payment Status</th>
             <th>Status</th>
-            <th pFrozenColumn alignFrozen="right" style="width: 165px;">Actions</th>
+            <th pFrozenColumn alignFrozen="right" style="width: 130px;">Actions</th>
           </tr>
         </ng-template>
         <ng-template #body let-item>

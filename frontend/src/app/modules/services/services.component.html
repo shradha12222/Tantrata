@@ -3,7 +3,7 @@
     <div class="card-header">
       <div>
         <h3>Services</h3>
-        <p class="card-sub">Manage service categories, default billing cycles, and status</p>
+        <p class="card-sub">Manage service categories and status</p>
       </div>
       <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
         <div style="position: relative; display: inline-flex; align-items: center;">
@@ -20,7 +20,6 @@
       <ng-template #header>
         <tr>
           <th>Service Name</th>
-          <th>Billing Cycle</th>
           <th>Status</th>
           <th style="width: 110px; text-align: right;">Actions</th>
         </tr>
@@ -32,7 +31,6 @@
               {{ s.name }}
             </span>
           </td>
-          <td style="text-transform: capitalize; color: var(--text-muted);">{{ (s.billing_cycle || 'yearly').replace('_', ' ') }}</td>
           <td>
             <p-tag
               [value]="s.is_active !== false ? 'Active' : 'Inactive'"

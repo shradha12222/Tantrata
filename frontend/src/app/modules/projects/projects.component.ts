@@ -55,6 +55,7 @@ export class ProjectsComponent implements OnInit {
   clients: any[] = [];
   services: any[] = [];
   staff: any[] = [];
+  billings: any[] = [];
 
   showProjectModal = false;
   editingProjectId: number | null = null;
@@ -223,18 +224,59 @@ export class ProjectsComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+    this.api.getBillings().subscribe({
+      next: (res: any) => {
+        this.billings = Array.isArray(res) ? res : (res?.data ?? []);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  getProjectQuoted(p: any): number {
+    return Number(p?.total_price_quoted ?? p?.total_cost ?? p?.price ?? 0) || 0;
+  }
+
+  getProjectCollected(p: any): number {
+    const paidStatuses = ['paid', 'full paid', 'partial paid', 'advance'];
+    const billingSum = this.billings
+      .filter((b: any) => {
+        const isPaid = paidStatuses.includes((b.status || '').toString().trim().toLowerCase());
+        if (!isPaid) return false;
+        if (b.project_id != null && p.id != null) {
+          return Number(b.project_id) === Number(p.id);
+        }
+        return (
+          Number(b.client_id) === Number(p.client_id) &&
+          Number(b.service_id) === Number(p.service_id) &&
+          (!b.domain_or_project || !p.project_name || b.domain_or_project === p.project_name)
+        );
+      })
+      .reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0);
+
+    const serviceSum = Array.isArray(p?.project_services)
+      ? p.project_services.reduce((sum: number, ps: any) => sum + (Number(ps?.payment_summary?.total_amount_received) || 0), 0)
+      : 0;
+
+    if (billingSum > 0 || serviceSum > 0) {
+      return Math.max(billingSum, serviceSum);
+    }
+    return Number(p?.paid_amount ?? p?.price ?? 0) || 0;
+  }
+
+  getProjectOutstanding(p: any): number {
+    return Math.max(0, this.getProjectQuoted(p) - this.getProjectCollected(p));
   }
 
   get allProjectsTotal(): number {
-    return this.projects.reduce((sum, p) => sum + (Number(p.total_price_quoted || p.price) || 0), 0);
+    return this.projects.reduce((sum, p) => sum + this.getProjectQuoted(p), 0);
   }
 
   get allProjectsCollected(): number {
-    return this.projects.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+    return this.projects.reduce((sum, p) => sum + this.getProjectCollected(p), 0);
   }
 
   get allProjectsOutstanding(): number {
-    return Math.max(0, this.allProjectsTotal - this.allProjectsCollected);
+    return this.projects.reduce((sum, p) => sum + this.getProjectOutstanding(p), 0);
   }
 
   get projectGivenAmount(): number {

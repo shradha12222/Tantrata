@@ -62,6 +62,10 @@ export class ApiService {
     return this.http.patch(`${this.baseUrl}/billings/${id}`, data);
   }
 
+  deleteBilling(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/billings/${id}`);
+  }
+
   markBillingPaid(id: number): Observable<any> {
     return this.http.patch(`${this.baseUrl}/billings/${id}/mark-paid`, {});
   }

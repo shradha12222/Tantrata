@@ -110,6 +110,10 @@ export class ClientsComponent implements OnInit {
     notes: '',
   };
   isSavingPayment = false;
+  billingEditAutoStart = false;
+  billingEditAutoDue = false;
+  paymentAutoStart = false;
+  paymentAutoDue = false;
 
   private readonly monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -942,6 +946,34 @@ export class ClientsComponent implements OnInit {
   }
 
   // =========================================================
+  // Auto-Date Indicator Helpers
+  // =========================================================
+  isProjectAutoStartDate(p: any): boolean {
+    return p?.auto_start_date === true;
+  }
+
+  isProjectAutoDueDate(p: any): boolean {
+    if (p?.auto_due_date === false) return false;
+    const freq = this.normalizeFrequency(this.getProjectFrequency(p));
+    if (freq !== 'monthly' && freq !== 'yearly') return false;
+    if (p?.auto_due_date === true) return true;
+    const start = p?.start_date ? String(p.start_date).slice(0, 10) : '';
+    const due = (p?.end_date || p?.renewal_date) ? String(p.end_date || p.renewal_date).slice(0, 10) : '';
+    if (!start || !due) return false;
+    return due === this.calcNextDueDate(start, freq);
+  }
+
+  isPaymentAutoDate(b: any, p: any): boolean {
+    if (b?.auto_payment_date === false) return false;
+    if (b?.auto_payment_date === true) return true;
+    const freq = this.normalizeFrequency(b?.frequency || this.getProjectFrequency(p));
+    if (freq !== 'monthly' && freq !== 'yearly') return false;
+    const bDate = b?.billing_date ? String(b.billing_date).slice(0, 10) : '';
+    const rDate = b?.renewal_date ? String(b.renewal_date).slice(0, 10) : '';
+    return !!bDate && !!rDate && rDate === this.calcNextDueDate(bDate, freq) && !b?.paid_at;
+  }
+
+  // =========================================================
   // Edit Billing Modal
   // =========================================================
   openEditBillingModal(p: any, event?: Event): void {
@@ -950,23 +982,36 @@ export class ClientsComponent implements OnInit {
     const latest = bills?.[0];
     const startDate = (p.start_date || latest?.billing_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
     const freq = this.normalizeFrequency(this.getProjectFrequency(p));
+    const computedDue = this.calcNextDueDate(startDate, freq);
+    const currentDue = (p.end_date || latest?.renewal_date || computedDue).slice(0, 10);
     this.editingBillingProject = p;
+    this.billingEditAutoStart = p.auto_start_date === true;
+    this.billingEditAutoDue =
+      (freq === 'monthly' || freq === 'yearly') &&
+      (p.auto_due_date === true || (!p.end_date && !latest?.renewal_date) || currentDue === computedDue);
     this.billingEditForm = {
       total_price_quoted: this.getProjectQuoted(p),
       frequency: freq,
       billing_date: startDate,
-      renewal_date: (p.end_date || latest?.renewal_date || this.calcNextDueDate(startDate, freq)).slice(0, 10),
+      renewal_date: currentDue,
       notes: p.project_notes || '',
     };
   }
 
-  onBillingEditDateOrFreqChange(): void {
+  onBillingEditDateOrFreqChange(isManualStartChange: boolean = false): void {
+    if (isManualStartChange) {
+      this.billingEditAutoStart = false;
+    }
     const start = this.billingEditForm?.billing_date;
     const freq = this.billingEditForm?.frequency;
-    if (!start || freq === 'custom') return;
+    if (!start || freq === 'custom' || freq === 'one_time') {
+      this.billingEditAutoDue = false;
+      return;
+    }
     const nextDue = this.calcNextDueDate(start, freq);
     if (nextDue) {
       this.billingEditForm.renewal_date = nextDue;
+      this.billingEditAutoDue = true;
     }
   }
 
@@ -979,6 +1024,8 @@ export class ClientsComponent implements OnInit {
     p.total_price_quoted = newTotalCost;
     p.payment_plan = f.frequency || p.payment_plan;
     p.frequency = f.frequency || p.frequency;
+    p.auto_start_date = this.billingEditAutoStart;
+    p.auto_due_date = this.billingEditAutoDue;
     if (f.billing_date) p.start_date = f.billing_date;
     if (f.renewal_date) p.end_date = f.renewal_date;
     if (f.notes !== undefined) p.project_notes = f.notes;
@@ -1014,10 +1061,13 @@ export class ClientsComponent implements OnInit {
     const bills = this.getBillingsForProject(p);
     const lastBill = bills?.[0];
     const freq = this.normalizeFrequency(this.getProjectFrequency(p));
+    const chainedStart = !!lastBill?.renewal_date;
     const startDate = (lastBill?.renewal_date || p.start_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
     const nextDue = this.calcNextDueDate(startDate, freq);
 
     this.editingPaymentEntry = { isNew: true, project: p };
+    this.paymentAutoStart = chainedStart && (freq === 'monthly' || freq === 'yearly');
+    this.paymentAutoDue = !!nextDue && (freq === 'monthly' || freq === 'yearly');
     this.paymentEntryForm = {
       amount: '',
       frequency: freq,
@@ -1030,6 +1080,8 @@ export class ClientsComponent implements OnInit {
   openEditPaymentEntry(b: any, p: any, event?: Event): void {
     event?.stopPropagation();
     this.editingPaymentEntry = { isNew: false, entry: b, project: p };
+    this.paymentAutoStart = b?.auto_payment_date === true;
+    this.paymentAutoDue = b?.auto_due_date === true;
     this.paymentEntryForm = {
       amount: b.amount ?? '',
       frequency: this.normalizeFrequency(b.frequency || this.getProjectFrequency(p)),
@@ -1039,13 +1091,20 @@ export class ClientsComponent implements OnInit {
     };
   }
 
-  onPaymentStartDateChange(): void {
+  onPaymentStartDateChange(isManualStartChange: boolean = false): void {
+    if (isManualStartChange) {
+      this.paymentAutoStart = false;
+    }
     const start = this.paymentEntryForm?.billing_date;
     const freq = this.paymentEntryForm?.frequency;
-    if (!start || freq === 'custom') return;
+    if (!start || freq === 'custom' || freq === 'one_time') {
+      this.paymentAutoDue = false;
+      return;
+    }
     const nextDue = this.calcNextDueDate(start, freq);
     if (nextDue) {
       this.paymentEntryForm.renewal_date = nextDue;
+      this.paymentAutoDue = true;
     }
   }
 
@@ -1069,6 +1128,8 @@ export class ClientsComponent implements OnInit {
       b.billing_date = f.billing_date || b.billing_date;
       b.renewal_date = f.renewal_date || '';
       b.notes = f.notes || '';
+      b.auto_payment_date = this.paymentAutoStart;
+      b.auto_due_date = this.paymentAutoDue;
       b.paid_at = b.paid_at || new Date().toISOString().slice(0, 10);
 
       if (b.id && b.id < 1000000000000) {
@@ -1112,6 +1173,8 @@ export class ClientsComponent implements OnInit {
       renewal_date: f.renewal_date || '',
       paid_at: todayStr,
       notes: f.notes || '',
+      auto_payment_date: this.paymentAutoStart,
+      auto_due_date: this.paymentAutoDue,
     };
 
     if (!this.selectedClientHistory.billings) this.selectedClientHistory.billings = [];
@@ -1146,6 +1209,46 @@ export class ClientsComponent implements OnInit {
       action_type: 'Payment Recorded',
       description: `Recorded payment of ₹${amount.toFixed(2)} for "${p.project_name}" (${this.formatDateDDMMMYYYY(localEntry.billing_date)})`,
     });
+    this.allBillings = [localEntry, ...this.allBillings];
     this.messageService.add({ severity: 'success', summary: 'Saved', detail: 'Payment recorded successfully.' });
+  }
+
+  deletePaymentEntry(b: any, p: any, event?: Event): void {
+    event?.stopPropagation();
+    const amountVal = Number(b?.amount || 0);
+    const formatted = amountVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (!confirm(`Delete this payment of ₹${formatted}?`)) {
+      return;
+    }
+
+    const finalizeRemoval = () => {
+      if (this.selectedClientHistory?.billings) {
+        this.selectedClientHistory.billings = this.selectedClientHistory.billings.filter((x: any) => x !== b && x.id !== b.id);
+      }
+      this.allBillings = this.allBillings.filter((x: any) => x !== b && x.id !== b.id);
+      this.api.logActivity({
+        module: 'billing',
+        action_type: 'Payment Deleted',
+        description: `Deleted payment of ₹${amountVal.toFixed(2)} from "${p?.project_name || 'Project'}" (${this.formatDateDDMMMYYYY(b?.paid_at || b?.billing_date)})`,
+      });
+      this.messageService.add({ severity: 'info', summary: 'Deleted', detail: `Payment of ₹${formatted} deleted.` });
+      this.cdr.markForCheck();
+    };
+
+    if (b?.id && b.id < 1000000000000) {
+      this.api.deleteBilling(b.id).subscribe({
+        next: () => finalizeRemoval(),
+        error: (err: any) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err?.error?.message || 'Failed to delete payment record.',
+          });
+          this.cdr.markForCheck();
+        },
+      });
+    } else {
+      finalizeRemoval();
+    }
   }
 }
