@@ -197,6 +197,11 @@ export class ClientsComponent implements OnInit {
         this.selectedClientProject = null;
         this.historyModalStep = 1;
         this.showHistoryModal = true;
+        const firstProj = this.selectedClientHistory?.projects?.[0];
+        const firstKey = firstProj?.id ?? firstProj?._id ?? firstProj?.project_name;
+        if (firstKey !== undefined && firstKey !== null && this.expandedBillingProjectIds.size === 0) {
+          this.expandedBillingProjectIds.add(firstKey);
+        }
         this.cdr.markForCheck();
       },
     });
