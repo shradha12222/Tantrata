@@ -888,22 +888,26 @@ export class ClientsComponent implements OnInit {
         const paidYM = pParts[0] * 12 + (pParts[1] - 1);
         if (paidYM > billYM) isLate = true;
       }
+      if (!isLate && paidStr > billStr) {
+        isLate = true;
+      }
     }
     if (!isLate && b.renewal_date && paidStr && paidStr > String(b.renewal_date).slice(0, 10)) {
       isLate = true;
     }
 
     return {
-      label: isLate ? `For: ${monthLabel} • Paid Late` : `For: ${monthLabel}`,
+      label: isLate ? `For: ${monthLabel} (Late)` : `For: ${monthLabel}`,
       isLate,
     };
   }
 
-  getMissedMonthlyLabels(p: any): string[] {
+  getMissedMonths(p: any): Array<{ key: string; label: string; expectedDueDate: string }> {
     if (this.normalizeFrequency(this.getProjectFrequency(p)) !== 'monthly') return [];
     const bills = this.getBillingsForProject(p);
     const paidMonths = new Set<string>();
     let earliestYM: number | null = null;
+    let latestPaymentYM: number | null = null;
 
     for (const b of bills) {
       const d = String(b.billing_date || '').slice(0, 7);
@@ -912,30 +916,68 @@ export class ClientsComponent implements OnInit {
         const [y, m] = d.split('-').map(Number);
         const ym = y * 12 + (m - 1);
         if (earliestYM === null || ym < earliestYM) earliestYM = ym;
+        if (latestPaymentYM === null || ym > latestPaymentYM) latestPaymentYM = ym;
       }
     }
 
+    let startDay = 1;
     if (p.start_date && /^\d{4}-\d{2}/.test(String(p.start_date))) {
-      const [sy, sm] = String(p.start_date).slice(0, 7).split('-').map(Number);
+      const [sy, sm, sd] = String(p.start_date).slice(0, 10).split('-').map(Number);
       const startYM = sy * 12 + (sm - 1);
+      if (sd && !isNaN(sd)) startDay = sd;
       if (earliestYM === null || startYM < earliestYM) earliestYM = startYM;
     }
 
     if (earliestYM === null) return [];
     const now = new Date();
     const currentYM = now.getFullYear() * 12 + now.getMonth();
-    if (earliestYM > currentYM) return [];
+    const endYM = Math.max(currentYM, latestPaymentYM ?? currentYM);
+    if (earliestYM > endYM) return [];
 
-    const missed: string[] = [];
-    for (let ym = earliestYM; ym <= currentYM; ym++) {
+    const missed: Array<{ key: string; label: string; expectedDueDate: string }> = [];
+    for (let ym = earliestYM; ym <= endYM; ym++) {
       const y = Math.floor(ym / 12);
       const m = ym % 12;
       const key = `${y}-${String(m + 1).padStart(2, '0')}`;
       if (!paidMonths.has(key)) {
-        missed.push(`${this.monthNames[m]} ${y}`);
+        const maxDay = new Date(y, m + 1, 0).getDate();
+        const dd = String(Math.min(startDay, maxDay)).padStart(2, '0');
+        missed.push({
+          key,
+          label: `${this.monthNames[m]} ${y}`,
+          expectedDueDate: `${y}-${String(m + 1).padStart(2, '0')}-${dd}`,
+        });
       }
     }
     return missed;
+  }
+
+  getMissedMonthlyLabels(p: any): string[] {
+    return this.getMissedMonths(p).map((m) => m.label);
+  }
+
+  getPaymentHistoryWithMissed(p: any): any[] {
+    const bills = this.getBillingsForProject(p).map((b: any) => ({
+      ...b,
+      isMissedPlaceholder: false,
+      _sortTime: new Date(b.paid_at || b.billing_date || b.renewal_date || 0).getTime(),
+      _rawRef: b,
+    }));
+
+    const missedRows = this.getMissedMonths(p).map((m) => ({
+      isMissedPlaceholder: true,
+      monthLabel: m.label,
+      expectedDueDate: m.expectedDueDate,
+      amount: 0,
+      frequency: 'monthly',
+      _sortTime: new Date(m.expectedDueDate + 'T00:00:00').getTime(),
+    }));
+
+    return [...bills, ...missedRows].sort((a: any, b: any) => {
+      if (b._sortTime !== a._sortTime) return b._sortTime - a._sortTime;
+      if (a.isMissedPlaceholder !== b.isMissedPlaceholder) return a.isMissedPlaceholder ? -1 : 1;
+      return (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
   }
 
   private formatISODate(d: Date): string {

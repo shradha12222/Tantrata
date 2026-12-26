@@ -454,23 +454,21 @@
                                             &#8377;{{ getProjectRemaining(p) | number:'1.2-2' }}
                                           </strong>
                                         </span>
+                                        <span *ngIf="getMissedMonthlyLabels(p).length" class="missed-summary-badge">
+                                          <i class="pi pi-exclamation-circle"></i>
+                                          Missed: {{ getMissedMonthlyLabels(p).join(', ') }}
+                                        </span>
                                       </div>
                                       <button type="button" class="btn-outline sm" (click)="openAddPaymentModal(p, $event)">
                                         <i class="pi pi-plus"></i> Add Payment
                                       </button>
                                     </div>
 
-                                    <!-- Missed / Unpaid Months Warning (Monthly Frequency) -->
-                                    <div *ngIf="getMissedMonthlyLabels(p).length" class="missed-months-banner">
-                                      <i class="pi pi-exclamation-triangle"></i>
-                                      <span>Missed / Unpaid: <strong>{{ getMissedMonthlyLabels(p).join(', ') }}</strong></span>
-                                    </div>
-
-                                    <div *ngIf="!getBillingsForProject(p).length" class="history-empty">
+                                    <div *ngIf="!getPaymentHistoryWithMissed(p).length" class="history-empty">
                                       No payments recorded yet for this project.
                                     </div>
 
-                                    <div *ngIf="getBillingsForProject(p).length" class="history-table-wrap">
+                                    <div *ngIf="getPaymentHistoryWithMissed(p).length" class="history-table-wrap">
                                       <table class="history-table">
                                         <thead>
                                           <tr>
@@ -482,33 +480,49 @@
                                           </tr>
                                         </thead>
                                         <tbody>
-                                          <tr *ngFor="let b of getBillingsForProject(p)">
-                                            <td>
-                                              <span class="date-with-auto">
-                                                <span>{{ formatDateDDMMMYYYY(b.paid_at || b.billing_date) }}</span>
-                                                <span *ngIf="isPaymentAutoDate(b, p)" class="auto-date-badge" title="Auto-calculated by system (Monthly/Yearly cycle)">&#10022; Auto</span>
-                                              </span>
-                                            </td>
-                                            <td class="font-bold">&#8377;{{ (b.amount || 0) | number:'1.2-2' }}</td>
-                                            <td>{{ getFrequencyLabel(b.frequency || getProjectFrequency(p)) }}</td>
-                                            <td>
-                                              <div class="notes-with-tag">
-                                                <ng-container *ngIf="getPaymentMonthInfo(b, p) as mInfo">
-                                                  <span class="month-tag" [class.late]="mInfo.isLate">{{ mInfo.label }}</span>
-                                                </ng-container>
-                                                <span>{{ b.notes || '-' }}</span>
-                                              </div>
-                                            </td>
-                                            <td class="text-right">
-                                              <div class="row-actions">
-                                                <button type="button" class="icon-btn" title="Edit Payment" (click)="openEditPaymentEntry(b, p, $event)">
-                                                  <i class="pi pi-pencil"></i>
+                                          <tr *ngFor="let b of getPaymentHistoryWithMissed(p)" [class.missed-payment-row]="b.isMissedPlaceholder">
+                                            <ng-container *ngIf="b.isMissedPlaceholder">
+                                              <td class="missed-text">Due: {{ formatDateDDMMMYYYY(b.expectedDueDate) }}</td>
+                                              <td class="font-bold missed-text">&#8377;0.00</td>
+                                              <td class="missed-text">Monthly</td>
+                                              <td>
+                                                <span class="missed-pill">Missed: {{ b.monthLabel }}</span>
+                                              </td>
+                                              <td class="text-right">
+                                                <button type="button" class="icon-btn success" title="Record Payment" (click)="openAddPaymentModal(p, $event)">
+                                                  <i class="pi pi-plus"></i>
                                                 </button>
-                                                <button type="button" class="icon-btn danger" title="Delete Payment" (click)="deletePaymentEntry(b, p, $event)">
-                                                  <i class="pi pi-trash"></i>
-                                                </button>
-                                              </div>
-                                            </td>
+                                              </td>
+                                            </ng-container>
+
+                                            <ng-container *ngIf="!b.isMissedPlaceholder">
+                                              <td>
+                                                <span class="date-with-auto">
+                                                  <span>{{ formatDateDDMMMYYYY(b.paid_at || b.billing_date) }}</span>
+                                                  <span *ngIf="isPaymentAutoDate(b, p)" class="auto-date-badge" title="Auto-calculated by system (Monthly/Yearly cycle)">&#10022; Auto</span>
+                                                </span>
+                                              </td>
+                                              <td class="font-bold">&#8377;{{ (b.amount || 0) | number:'1.2-2' }}</td>
+                                              <td>{{ getFrequencyLabel(b.frequency || getProjectFrequency(p)) }}</td>
+                                              <td>
+                                                <div class="notes-with-tag">
+                                                  <ng-container *ngIf="getPaymentMonthInfo(b, p) as mInfo">
+                                                    <span class="month-tag" [class.late]="mInfo.isLate">{{ mInfo.label }}</span>
+                                                  </ng-container>
+                                                  <span>{{ b.notes || '-' }}</span>
+                                                </div>
+                                              </td>
+                                              <td class="text-right">
+                                                <div class="row-actions">
+                                                  <button type="button" class="icon-btn" title="Edit Payment" (click)="openEditPaymentEntry(b._rawRef || b, p, $event)">
+                                                    <i class="pi pi-pencil"></i>
+                                                  </button>
+                                                  <button type="button" class="icon-btn danger" title="Delete Payment" (click)="deletePaymentEntry(b._rawRef || b, p, $event)">
+                                                    <i class="pi pi-trash"></i>
+                                                  </button>
+                                                </div>
+                                              </td>
+                                            </ng-container>
                                           </tr>
                                         </tbody>
                                       </table>
